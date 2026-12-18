@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corn &amp; Soybean Season-Average Price · Test</title>
+<style>
+  :root { --bg:#f7f6f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da; --accent:#2f6f4f; --accent2:#b5651d; --warn:#9a3b2f; --r:10px; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191917; --card:#22221f; --ink:#ecebe6; --muted:#a3a29b; --line:#3a3934; --accent:#6fbf94; --accent2:#e3a35f; --warn:#e48a7d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:2; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  main { max-width:1040px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:16px; }
+  h2 { font-size:17px; margin:0 0 6px; }
+  h3 { font-size:14px; margin:0 0 4px; color:var(--muted); font-weight:600; }
+  .big { font-size:34px; font-weight:650; letter-spacing:-0.02em; margin:4px 0; font-variant-numeric:tabular-nums; }
+  .sub { margin:2px 0; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); font-size:13px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  input, select { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:0; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .row > label { flex:1 1 140px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.6; cursor:default; }
+  .auth { max-width:380px; margin:8vh auto; }
+  .auth form { display:grid; gap:12px; }
+  .msg { min-height:1.4em; font-size:13px; }
+  .msg.err { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  svg text { fill:var(--muted); font-size:11px; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:6px; }
+  .sw { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Corn &amp; soybean season-average price · GitHub + Supabase test</h1>
+  <div id="who" hidden><span id="email" class="muted"></span> <button id="signout" type="button">Sign out</button></div>
+</header>
+
+<div id="setup" class="card auth" hidden>
+  <h2>Almost there</h2>
+  <p>Open <code>config.js</code> and paste your Supabase project URL and publishable (anon) key, then reload this page.</p>
+</div>
+
+<div id="auth" class="card auth" hidden>
+  <h2 id="auth-title">Sign in</h2>
+  <form id="auth-form">
+    <label>Email <input id="auth-email" type="email" autocomplete="email" required></label>
+    <label>Password <input id="auth-pass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <button class="primary" type="submit" id="auth-submit">Sign in</button>
+    <div class="row">
+      <button type="button" id="toggle-mode">Create an account instead</button>
+      <button type="button" id="magic">Email me a sign-in link</button>
+    </div>
+    <div id="auth-msg" class="msg" role="status"></div>
+  </form>
+</div>
+
+<main id="app" hidden>
+  <section class="card">
+    <h2>2026/27 season-average price forecast</h2>
+    <p class="muted" id="asof">—</p>
+    <div class="grid2" id="cards"></div>
+  </section>
+
+  <section class="card">
+    <h2>USDA's projection through the season</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label>Crop <select id="hist-crop"><option>Corn</option><option>Soybeans</option></select></label>
+    </div>
+    <div id="chart" role="img" aria-label="WASDE season-average price projection by month, this year versus the last five years"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>2026/27</span><span><i class="sw" style="background:var(--muted)"></i>Last 5 completed years</span></div>
+  </section>
+
+  <section class="card">
+    <h2>ARC-CO or PLC? Your farm</h2>
+    <p class="muted">Your choices are saved to your own account in Supabase, so they come back next time you sign in — on any device.</p>
+    <div class="row">
+      <label>Crop <select id="f-crop"><option>Corn</option><option>Soybeans</option></select></label>
+      <label>Base acres <input id="f-acres" type="number" min="0" step="1"></label>
+      <label>PLC yield (bu/acre) <input id="f-plcy" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>State <select id="f-state"></select></label>
+      <label>County <select id="f-county"></select></label>
+      <label>Practice <select id="f-practice"></select></label>
+      <button type="button" class="primary" id="save">Save my settings</button>
+    </div>
+    <div id="save-msg" class="msg" role="status"></div>
+    <div id="farm-out" style="margin-top:8px"></div>
+  </section>
+
+  <p class="muted">Test build: data were loaded once from the dashboard on Dec 15, 2026 and are not updated automatically. Not financial advice; payments shown are before sequestration and payment limits.</p>
+</main>
+
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7/+esm';
+
+const $ = (id) => document.getElementById(id);
+const cfg = window.APP_CONFIG || {};
+const usd = (v, d = 2) => (v == null || isNaN(v) ? '—' : '$' + d3.format(`,.${d}f`)(v));
+const STATES = ["Alabama","Arizona","Arkansas","California","Colorado","Delaware","Florida","Georgia","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+// 2026 program parameters (FSA): ARC-CO benchmark price, loan rate
+const ARC = { Corn: { bmPrice: 5.03, loan: 2.42 }, Soybeans: { bmPrice: 12.17, loan: 6.82 } };
+
+if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { $('setup').hidden = false; throw new Error('config.js not filled in'); }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+// ---------- auth ----------
+let signUpMode = false;
+const setMsg = (t, err) => { $('auth-msg').textContent = t || ''; $('auth-msg').className = 'msg' + (err ? ' err' : ''); };
+$('toggle-mode').onclick = () => {
+  signUpMode = !signUpMode;
+  $('auth-title').textContent = signUpMode ? 'Create an account' : 'Sign in';
+  $('auth-submit').textContent = signUpMode ? 'Create account' : 'Sign in';
+  $('toggle-mode').textContent = signUpMode ? 'I already have an account' : 'Create an account instead';
+  $('auth-pass').autocomplete = signUpMode ? 'new-password' : 'current-password';
+  setMsg('');
+};
+$('auth-form').onsubmit = async (e) => {
+  e.preventDefault(); $('auth-submit').disabled = true; setMsg('');
+  const email = $('auth-email').value.trim(), password = $('auth-pass').value;
+  const redirect = location.origin + location.pathname;
+  const { data, error } = signUpMode
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
+    : await sb.auth.signInWithPassword({ email, password });
+  $('auth-submit').disabled = false;
+  if (error) return setMsg(error.message, true);
+  if (signUpMode && !data.session) setMsg('Check your email to confirm your account, then sign in.');
+};
+$('magic').onclick = async () => {
+  const email = $('auth-email').value.trim();
+  if (!email) return setMsg('Enter your email first.', true);
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+  setMsg(error ? error.message : 'Check your email for a sign-in link.', !!error);
+};
+$('signout').onclick = () => sb.auth.signOut();
+
+let started = false;
+sb.auth.onAuthStateChange((_event, session) => {
+  const on = !!session;
+  $('auth').hidden = on; $('app').hidden = !on; $('who').hidden = !on;
+  $('email').textContent = on ? session.user.email : '';
+  if (on && !started) { started = true; start(session.user); }
+  if (!on) started = false;
+});
+
+// ---------- app ----------
+let forecast = [], history = [], arcRows = [], user = null;
+
+async function start(u) {
+  user = u;
+  const [f, h, s] = await Promise.all([
+    sb.from('forecast').select('*'),
+    sb.from('wasde_history').select('crop,crop_year,month_no,month,price').gte('crop_year', '2020/21').order('month_no').limit(2000),
+    sb.from('user_settings').select('*').eq('user_id', u.id).maybeSingle()
+  ]);
+  if (f.error || h.error) { $('cards').textContent = 'Could not load data: ' + (f.error || h.error).message; return; }
+  forecast = f.data; history = h.data;
+  drawCards(); drawChart();
+  const st = s.data || { crop: 'Corn', base_acres: 500, plc_yield: 150, state: 'Iowa', county: 'Story' };
+  $('f-crop').value = st.crop; $('f-acres').value = st.base_acres; $('f-plcy').value = st.plc_yield;
+  $('f-state').replaceChildren(...STATES.map((x) => new Option(x, x)));
+  $('f-state').value = st.state || 'Iowa';
+  await loadState(st.county);
+}
+
+function drawCards() {
+  const asOf = forecast[0] ? forecast[0].as_of : '';
+  $('asof').textContent = `As of ${asOf}. Blend of USDA's WASDE and a futures-based model; ranges come from 2008–2025 forecast misses, price swings since 1908 and options prices.`;
+  $('cards').replaceChildren(...['Corn', 'Soybeans'].map((c) => {
+    const r = forecast.find((x) => x.crop === c); const el = document.createElement('article');
+    if (!r) { el.textContent = `No ${c} row.`; return el; }
+    el.innerHTML = `<h3>${c}</h3>
+      <div class="big">${usd(r.forecast)}<span class="muted" style="font-size:14px;font-weight:400"> /bu</span></div>
+      <p class="sub">Most likely ${usd(r.likely_low)}–${usd(r.likely_high)} · 8 in 10 ${usd(r.range80_low)}–${usd(r.range80_high)}</p>
+      <p class="sub">WASDE ${usd(r.wasde)} · futures model ${usd(r.futures_model)} · year-to-date ${usd(r.ytd_price)}</p>
+      <p class="sub">Chance of a PLC payment <b>${d3.format('.0f')(r.plc_chance_pct)}%</b> (reference ${usd(r.effective_ref_price)})</p>
+      <p class="muted">Next WASDE most likely ${usd(r.next_wasde_most_likely)} — cut ${r.next_wasde_p_cut}% · unchanged ${r.next_wasde_p_unchanged}% · raised ${r.next_wasde_p_raise}%</p>`;
+    return el;
+  }));
+}
+
+function drawChart() {
+  const crop = $('hist-crop').value, el = $('chart'); el.replaceChildren();
+  const rows = history.filter((r) => r.crop === crop);
+  const years = d3.groups(rows, (r) => r.crop_year).sort((a, b) => d3.ascending(a[0], b[0]));
+  const cur = years[years.length - 1], past = years.slice(-6, -1);
+  const w = Math.max(320, el.clientWidth || 900), h = 280, m = { t: 12, r: 70, b: 28, l: 52 };
+  const x = d3.scaleLinear([1, 19], [m.l, w - m.r]);
+  const y = d3.scaleLinear(d3.extent(rows, (r) => +r.price), [h - m.b, m.t]).nice();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const M = ['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];
+  svg.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(10).tickFormat((k) => M[k - 1] || '')).call((g) => g.select('.domain').remove());
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => '$' + d3.format('.2f')(v))).call((g) => g.select('.domain').remove());
+  const line = d3.line().x((r) => x(r.month_no)).y((r) => y(+r.price));
+  for (const [yr, rs] of past) {
+    svg.append('path').datum(rs).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1.2).attr('opacity', 0.55);
+    const last = rs[rs.length - 1]; svg.append('text').attr('x', x(last.month_no) + 4).attr('y', y(+last.price) + 4).text(yr);
+  }
+  if (cur) {
+    svg.append('path').datum(cur[1]).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--accent)').attr('stroke-width', 2.6);
+    const last = cur[1][cur[1].length - 1];
+    svg.append('circle').attr('cx', x(last.month_no)).attr('cy', y(+last.price)).attr('r', 4).attr('fill', 'var(--accent)');
+    svg.append('text').attr('x', x(last.month_no) + 7).attr('y', y(+last.price) + 4).style('fill', 'var(--ink)').text(usd(+last.price));
+  }
+}
+$('hist-crop').onchange = drawChart;
+addEventListener('resize', () => { if (!$('app').hidden) drawChart(); });
+
+// ---------- ARC / PLC ----------
+async function loadState(keepCounty) {
+  const st = $('f-state').value;
+  const { data, error } = await sb.from('arc_counties').select('*').eq('state', st).order('county').limit(1000);
+  if (error) { $('farm-out').textContent = 'Could not load counties: ' + error.message; return; }
+  arcRows = data;
+  const counties = [...new Set(data.map((r) => r.county))];
+  $('f-county').replaceChildren(...counties.map((c) => new Option(c, c)));
+  $('f-county').value = counties.includes(keepCounty) ? keepCounty : counties[0];
+  fillPractice(); calc();
+}
+function fillPractice() {
+  const ps = arcRows.filter((r) => r.county === $('f-county').value).map((r) => r.practice);
+  $('f-practice').replaceChildren(...ps.map((p) => new Option(p, p))); $('f-practice').disabled = ps.length < 2;
+}
+function calc() {
+  const crop = $('f-crop').value, k = crop === 'Corn' ? 'corn' : 'soy';
+  const row = arcRows.find((r) => r.county === $('f-county').value && r.practice === $('f-practice').value);
+  const fc = forecast.find((r) => r.crop === crop), acres = +$('f-acres').value, plcY = +$('f-plcy').value;
+  const out = $('farm-out');
+  if (!row || !fc || !(acres > 0) || !(plcY > 0)) { out.textContent = 'Pick a county and enter base acres and PLC yield.'; return; }
+  const bmY = row[k + '_benchmark_yield'];
+  if (bmY == null) { out.textContent = `FSA has no ${crop.toLowerCase()} ARC-CO benchmark for this county and practice.`; return; }
+  const p = ARC[crop], BR = bmY * p.bmPrice, G = 0.9 * BR, cap = 0.12 * BR, payAc = acres * 0.85;
+  const arcRate = (P, Y) => Math.min(cap, Math.max(0, G - Y * Math.max(P, p.loan)));
+  const plcRate = (P) => Math.max(0, fc.effective_ref_price - Math.max(P, p.loan));
+  const scen = [['Forecast', fc.forecast], ['Low end of most likely', fc.likely_low], ['Low end of 8 in 10', fc.range80_low]];
+  const money = (v) => '$' + d3.format(',.0f')(Math.round(v / 10) * 10);
+  let html = `<table><thead><tr><th>Season-average price</th><th>ARC-CO (county yield ${d3.format('.1f')(bmY)})</th><th>PLC</th></tr></thead><tbody>`;
+  for (const [lab, P] of scen) html += `<tr><td>${lab}: ${usd(P)}</td><td>${money(arcRate(P, bmY) * payAc)}</td><td>${money(plcRate(P) * plcY * payAc)}</td></tr>`;
+  html += '</tbody></table>';
+  if (row[k + '_arc_years']) {
+    html += `<p class="sub" style="margin-top:8px">Look-back 2019–2025: ARC-CO paid in ${row[k + '_arc_paid']} of ${row[k + '_arc_years']} years in this county, averaging $${d3.format(',.0f')(row[k + '_arc_avg'])} per base acre a year (about ${money(row[k + '_arc_avg'] * payAc)} a year on this farm).</p>`;
+  }
+  html += `<p class="muted">ARC-CO assumes the county yield equals FSA's 2026 benchmark (${d3.format('.1f')(bmY)} bu/acre); benchmark revenue ${usd(BR, 0)}/acre, guarantee ${usd(G, 0)}/acre, cap ${usd(cap, 0)}/acre. Paid on 85% of base acres.</p>`;
+  out.innerHTML = html;
+}
+$('f-state').onchange = () => loadState();
+$('f-county').onchange = () => { fillPractice(); calc(); };
+$('f-practice').onchange = calc;
+['f-crop', 'f-acres', 'f-plcy'].forEach((id) => $(id).addEventListener('input', calc));
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  const { error } = await sb.from('user_settings').upsert({
+    user_id: user.id, crop: $('f-crop').value, base_acres: +$('f-acres').value || 0, plc_yield: +$('f-plcy').value || 0,
+    state: $('f-state').value, county: $('f-county').value, updated_at: new Date().toISOString()
+  });
+  $('save').disabled = false;
+  $('save-msg').textContent = error ? 'Could not save: ' + error.message : 'Saved to your account.';
+  $('save-msg').className = 'msg' + (error ? ' err' : '');
+};
+</script>
+</body>
+</html>
