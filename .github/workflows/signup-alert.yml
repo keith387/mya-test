@@ -1,0 +1,25 @@
+# Opens a GitHub issue whenever Supabase reports a new sign-up.
+# GitHub then emails you about the issue (you watch your own repository by default).
+name: Sign-up alert
+
+on:
+  repository_dispatch:
+    types: [new_signup]
+
+permissions:
+  issues: write
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open an issue for the new sign-up
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EMAIL: ${{ github.event.client_payload.email_masked }}
+          AT: ${{ github.event.client_payload.created_at }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          printf 'Someone created an account on the website.\n\n- Email: %s (masked, because issues in a public repository are public; the full address is in Supabase -> Authentication -> Users)\n- Time (UTC): %s\n\n@%s If you did not expect this, delete the user in Supabase and turn off new sign-ups.\n' \
+            "$EMAIL" "$AT" "$OWNER" > body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "New sign-up: $EMAIL" --body-file body.md
