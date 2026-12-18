@@ -64,6 +64,13 @@
   </form>
 </div>
 
+<div id="pending" class="card auth" hidden>
+  <h2>Waiting for approval</h2>
+  <p>Thanks for signing up. Your account has been created, but the site owner needs to approve it before you can see the data.</p>
+  <p class="muted">Check back later. Once you're approved, just reload this page.</p>
+  <button type="button" id="recheck">Check again</button>
+</div>
+
 <main id="app" hidden>
   <section class="card">
     <h2>2026/27 season-average price forecast</h2>
@@ -147,13 +154,21 @@ $('magic').onclick = async () => {
 $('signout').onclick = () => sb.auth.signOut();
 
 let started = false;
-sb.auth.onAuthStateChange((_event, session) => {
+async function isApproved(u) {
+  const { data, error } = await sb.from('approved_users').select('approved').eq('user_id', u.id).maybeSingle();
+  return !error && !!(data && data.approved);
+}
+async function showFor(session) {
   const on = !!session;
-  $('auth').hidden = on; $('app').hidden = !on; $('who').hidden = !on;
+  $('auth').hidden = on; $('who').hidden = !on;
   $('email').textContent = on ? session.user.email : '';
-  if (on && !started) { started = true; start(session.user); }
-  if (!on) started = false;
-});
+  if (!on) { $('app').hidden = true; $('pending').hidden = true; started = false; return; }
+  const ok = await isApproved(session.user);
+  $('pending').hidden = ok; $('app').hidden = !ok;
+  if (ok && !started) { started = true; start(session.user); }
+}
+sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => showFor(session), 0); });
+$('recheck').onclick = async () => { const { data } = await sb.auth.getSession(); showFor(data.session); };
 
 // ---------- app ----------
 let forecast = [], history = [], arcRows = [], user = null;
