@@ -3157,6 +3157,7 @@ $('signout').onclick = signOut;
 $('pending-out').onclick = signOut;
 
 // ---------- approval, then the dashboard ----------
+
 let started = false, recovering = false;
 function screen(name) {
   ['setup', 'auth', 'reset', 'setpw', 'pending'].forEach((id) => show(id, id === name));
@@ -3187,9 +3188,21 @@ async function readFile(name) {
   if (error) throw new Error(error.message || 'download failed');
   return await data.text();
 }
+// ---------- a link from an email that didn't work ----------
+(function () {
+  const q = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  const code = q.get('error_code'), desc = q.get('error_description');
+  if (!code && !desc) return;
+  const text = /otp_expired|expired|invalid/i.test((code || '') + ' ' + (desc || ''))
+    ? 'That email link has expired or was already used. Invite and sign-in links work once and expire after a while. Ask for a new invite, or use "Forgot password?" below if you already set a password.'
+    : 'That email link didn\'t work (' + (desc || code).replace(/\+/g, ' ') + '). Ask for a new invite.';
+  setTimeout(() => { screen('auth'); msg('auth-msg', text, 'err'); }, 50);
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+})();
+
 async function showFor(session) {
   if (recovering) return screen('reset');
-  if (!session) { started = false; return screen('auth'); }
+  if (!session) { started = false; screen('auth'); return; }
   $('email').textContent = session.user.email;
   $('avatar').textContent = (session.user.email || '?')[0];
   $('pending-email').textContent = session.user.email;
