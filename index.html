@@ -96,6 +96,13 @@
   #dash-root .dash-select { font: inherit; font-size: 14px; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 28px 6px 10px; min-width: 0; }
   #dash-root .dash-skeleton { color: transparent; background: linear-gradient(90deg, #eceae4, #f6f5f1, #eceae4); background-size: 200% 100%; animation: shell-shimmer 1.2s infinite; border-radius: 6px; }
   @keyframes shell-shimmer { to { background-position: -200% 0; } }
+
+  /* Basic access: hide the forecast parts of the page (also when printed) */
+  #dash-root.access-basic #takeaway, #dash-root.access-basic #changed, #dash-root.access-basic .mx-printbar [data-print="summary"],
+  #dash-root.access-basic #tab-forecast > section:not(#plc),
+  #dash-root.access-basic [data-csv="forecast"], #dash-root.access-basic [data-csv="risk"], #dash-root.access-basic [data-csv="model_current"],
+  #dash-root.access-basic [data-csv="forecast_log"], #dash-root.access-basic [data-csv="next_wasde"], #dash-root.access-basic [data-csv="mya_sources"] { display: none !important; }
+  .shell-badge { font-family: var(--head); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 600; padding: 3px 8px 2px; border-radius: 999px; background: var(--gold-soft); color: #8a6d0c; }
   @media print { .shell-top, .si { display: none !important; } body { background: #fff; } #dash-root { padding: 0; max-width: none; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -316,7 +323,7 @@
 <body>
 <header class="shell-top shell-hide" id="topbar">
   <div class="shell-brand"><img src="https://agrisourceonline.com/wp-content/uploads/2026/01/agrisource_logo.jpeg" alt="AgriSource" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'si-word',textContent:'AgriSource'}))"><span class="shell-title">Corn &amp; soybean season-average price</span></div>
-  <div class="shell-who" id="who"><span id="email"></span><span class="shell-avatar" id="avatar" aria-hidden="true"></span><button class="shell-out" id="signout" type="button">Sign out</button></div>
+  <div class="shell-who" id="who"><span id="email"></span><span class="shell-badge shell-hide" id="badge">Basic access</span><span class="shell-avatar" id="avatar" aria-hidden="true"></span><button class="shell-out" id="signout" type="button">Sign out</button></div>
 </header>
 
 <div class="si shell-hide" id="signin">
@@ -3116,9 +3123,17 @@ function screen(name) {
   show('signin', !!name);
   show('topbar', !name);
 }
+let access = 'basic';
 async function isApproved(u) {
-  const { data, error } = await sb.from('approved_users').select('approved').eq('user_id', u.id).maybeSingle();
-  return !error && !!(data && data.approved);
+  let { data, error } = await sb.from('approved_users').select('approved, access').eq('user_id', u.id).maybeSingle();
+  if (error && /access/.test(error.message || '')) {
+    // access.sql hasn't been run yet: everyone approved gets the full page
+    ({ data, error } = await sb.from('approved_users').select('approved').eq('user_id', u.id).maybeSingle());
+    if (data) data.access = 'full';
+  }
+  if (error || !data || !data.approved) return false;
+  access = data.access === 'full' ? 'full' : 'basic';
+  return true;
 }
 async function readFile(name) {
   const { data, error } = await sb.storage.from(BUCKET).download(name);
@@ -3136,7 +3151,15 @@ async function showFor(session) {
   screen(null);
   if (!started) {
     started = true; show('loading', true);
+    $('dash-root').classList.toggle('access-basic', access !== 'full');
+    show('badge', access !== 'full');
     const ds = await window.startDashboard($('dash-root'), $('dash-page'), FILES, readFile);
+    if (access !== 'full') {
+      const t = $('dash-root').querySelector('[data-tab="tab-forecast"]');
+      if (t) t.textContent = 'ARC/PLC';
+      const h = $('dash-root').querySelector('.mx-title');
+      if (h) h.textContent = 'Corn and soybean season-average price';
+    }
     show('loading', false);
     const failed = Object.entries(ds).filter(([, d]) => d.status !== 'ok').map(([k]) => k + '.' + FILES.find((f) => f.id === k).format);
     if (failed.length) {
