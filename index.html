@@ -392,6 +392,25 @@
       </form>
     </div>
 
+    <!-- Create a password (first visit from an invite) -->
+    <div class="si-card shell-hide" id="setpw">
+      <div class="si-logo"><img src="https://agrisourceonline.com/wp-content/uploads/2026/01/agrisource_logo.jpeg" alt="AgriSource" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'si-word',textContent:'AgriSource'}))"></div>
+      <h1>Create your password</h1>
+      <p class="si-sub">You've been invited as <b id="setpw-email"></b>. Choose a password to finish setting up your account. You'll use it to sign in from now on.</p>
+      <form class="si-form" id="setpw-form" novalidate>
+        <label class="si-field"><span>Password</span>
+          <div class="si-input"><input id="setpw-pass" class="has-eye" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="si-eye" id="setpw-eye" aria-label="Show password">Show</button></div>
+        </label>
+        <label class="si-field"><span>Confirm password</span>
+          <div class="si-input"><input id="setpw-pass2" type="password" autocomplete="new-password" minlength="8" required></div>
+        </label>
+        <p class="si-hint">At least 8 characters.</p>
+        <p class="si-msg shell-hide" id="setpw-msg" role="status"></p>
+        <button class="si-primary" type="submit" id="setpw-submit">Create password</button>
+      </form>
+      <p class="si-note"><button type="button" class="si-link" id="setpw-out">Not you? Sign out</button></p>
+    </div>
+
     <!-- Waiting for approval -->
     <div class="si-card si-state shell-hide" id="pending">
       <div class="si-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
@@ -3115,28 +3134,53 @@ $('reset-form').onsubmit = async (e) => {
   recovering = false;
   const { data } = await sb.auth.getSession(); showFor(data.session);
 };
+$('setpw-eye').onclick = () => {
+  const p = $('setpw-pass'), showing = p.type === 'text';
+  p.type = showing ? 'password' : 'text'; $('setpw-pass2').type = p.type;
+  $('setpw-eye').textContent = showing ? 'Show' : 'Hide';
+};
+$('setpw-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const a = $('setpw-pass').value, b = $('setpw-pass2').value;
+  if (a.length < 8) return msg('setpw-msg', 'Your password needs at least 8 characters.', 'err');
+  if (a !== b) return msg('setpw-msg', "The two passwords don't match.", 'err');
+  $('setpw-submit').disabled = true; msg('setpw-msg', '');
+  const { error } = await sb.auth.updateUser({ password: a });
+  $('setpw-submit').disabled = false;
+  if (error) return msg('setpw-msg', error.message, 'err');
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+  const { data } = await sb.auth.getSession(); showFor(data.session);
+};
 const signOut = async () => { await sb.auth.signOut(); location.reload(); };
+$('setpw-out').onclick = signOut;
 $('signout').onclick = signOut;
 $('pending-out').onclick = signOut;
 
 // ---------- approval, then the dashboard ----------
 let started = false, recovering = false;
 function screen(name) {
-  ['setup', 'auth', 'reset', 'pending'].forEach((id) => show(id, id === name));
+  ['setup', 'auth', 'reset', 'setpw', 'pending'].forEach((id) => show(id, id === name));
   show('signin', !!name);
   show('topbar', !name);
 }
 let access = 'basic';
-async function isApproved(u) {
-  let { data, error } = await sb.from('approved_users').select('approved, access').eq('user_id', u.id).maybeSingle();
-  if (error && /access/.test(error.message || '')) {
-    // access.sql hasn't been run yet: everyone approved gets the full page
-    ({ data, error } = await sb.from('approved_users').select('approved').eq('user_id', u.id).maybeSingle());
+// Returns 'ok', 'needs-password' or 'pending'
+async function accountState(u) {
+  const { data: st, error } = await sb.rpc('my_account_status');
+  if (!error && st) {
+    access = st.access === 'full' ? 'full' : 'basic';
+    if (!st.has_password) return 'needs-password';
+    return st.approved ? 'ok' : 'pending';
+  }
+  // invite.sql not run yet: fall back to the approval list
+  let { data, error: e2 } = await sb.from('approved_users').select('approved, access').eq('user_id', u.id).maybeSingle();
+  if (e2 && /access/.test(e2.message || '')) {
+    ({ data, error: e2 } = await sb.from('approved_users').select('approved').eq('user_id', u.id).maybeSingle());
     if (data) data.access = 'full';
   }
-  if (error || !data || !data.approved) return false;
+  if (e2 || !data || !data.approved) return 'pending';
   access = data.access === 'full' ? 'full' : 'basic';
-  return true;
+  return 'ok';
 }
 async function readFile(name) {
   const { data, error } = await sb.storage.from(BUCKET).download(name);
@@ -3149,8 +3193,10 @@ async function showFor(session) {
   $('email').textContent = session.user.email;
   $('avatar').textContent = (session.user.email || '?')[0];
   $('pending-email').textContent = session.user.email;
-  const ok = await isApproved(session.user);
-  if (!ok) { screen('pending'); return false; }
+  $('setpw-email').textContent = session.user.email;
+  const state = await accountState(session.user);
+  if (state === 'needs-password') { screen('setpw'); return false; }
+  if (state !== 'ok') { screen('pending'); return false; }
   screen(null);
   if (!started) {
     started = true; show('loading', true);
