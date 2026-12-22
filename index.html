@@ -5438,6 +5438,8 @@ $('setpw-form').onsubmit = async (e) => {
   const { error } = await sb.auth.updateUser({ password: a });
   $('setpw-submit').disabled = false;
   if (error) return msg('setpw-msg', error.message, 'err');
+  // Tell Supabase this person has now created their own password (clears the invite flag).
+  try { await sb.rpc('finish_password_setup'); } catch (_) { /* older setup without the flag */ }
   try { history.replaceState(null, '', location.pathname); } catch (_) {}
   const { data } = await sb.auth.getSession(); showFor(data.session);
 };
