@@ -106,7 +106,7 @@ const cfg = window.APP_CONFIG || {};
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
 const BUCKET = 'dashboard-data';
 const KNOWN = {
-  'export_pack.json': 'Export sales tab and Overview', 'model_current.json': 'Forecast (this month)', 'model_backtest.json': 'Forecast accuracy',
+  'export_pack.json': 'Export sales tab and Overview', 'wasde_lib.json': 'WASDE charts tab', 'ethanol_pack.json': 'Ethanol tab', 'model_current.json': 'Forecast (this month)', 'model_backtest.json': 'Forecast accuracy',
   'mya_prices.csv': 'WASDE projections', 'mya_sources.csv': 'Comparison with other forecasts', 'forecast_log.csv': 'Forecast log',
   'forecaster_accuracy.csv': 'Track record', 'nass_monthly.csv': 'Sales by month', 'century_prices.csv': 'Price history since 1908',
   'options_iv.csv': 'Options ranges', 'basis_check.csv': 'Basis check', 'plc_params.csv': 'PLC', 'plc_history.csv': 'ARC/PLC look-back',
@@ -120,10 +120,10 @@ const day = (t) => (t ? new Date(t).toLocaleDateString('en-US', { month: 'short'
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3000); }
 
 const acct = await SiteNav.account(sb);
-if (!acct || !acct.ok) location.replace('./');
-else if (!acct.isAdmin) { location.replace('./'); }
+if (!acct || !acct.ok) location.replace('./#home');
+else if (!acct.isAdmin) { location.replace('./#home'); }
 else {
-  SiteNav.render({ active: 'admin', email: acct.session.user.email, access: acct.access, isAdmin: true, onSignOut: async () => { await sb.auth.signOut(); location.replace('./'); } });
+  SiteNav.render({ active: 'admin', email: acct.session.user.email, access: acct.access, isAdmin: true, onSignOut: async () => { await sb.auth.signOut(); location.replace('./#home'); } });
   $('loading').hidden = true; $('ad').hidden = false;
   start();
 }

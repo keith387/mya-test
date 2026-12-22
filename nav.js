@@ -3,7 +3,9 @@
 (function () {
   const LOGO = 'https://agrisourceonline.com/wp-content/uploads/2026/01/agrisource_logo.jpeg';
   const TABS = [
-    { id: 'dashboard', label: 'Dashboard', href: './' },
+    { id: 'home', label: 'Home', href: './#home' },
+    { id: 'overview', label: 'MYA Overview', href: './#tab-overview' },
+    { id: 'data', label: 'Market data', href: './#tab-exports' },
     { id: 'admin', label: 'Admin', href: 'admin.html', admin: true }
   ];
   const el = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
@@ -15,7 +17,7 @@
     top.replaceChildren();
     const inner = el('div', { className: 'as-top-in' });
 
-    const logo = el('a', { className: 'as-logo', href: './', title: 'AgriSource' });
+    const logo = el('a', { className: 'as-logo', href: './#home', title: 'AgriSource' });
     const img = el('img', { src: LOGO, alt: 'AgriSource' });
     img.onerror = () => img.replaceWith(el('span', { className: 'as-word', textContent: 'AgriSource' }));
     logo.append(img);
@@ -56,7 +58,14 @@
   }
 
   // Marks the right tab when the page switches views without reloading (Overview / Price Outlook).
-  function setActive() { const t = document.querySelector('#site-top .as-tabs'); if (t) t.classList.remove('open'); }
+  function setActive(id) {
+    document.querySelectorAll('#site-top .as-tab').forEach((a) => {
+      const href = a.getAttribute('href');
+      const on = (id === 'home' && /#home$/.test(href)) || (id === 'overview' && /#tab-overview$/.test(href)) || (id === 'data' && /#tab-exports$/.test(href));
+      if (on) a.setAttribute('aria-current', 'page'); else if (/^\.\/#/.test(href)) a.removeAttribute('aria-current');
+    });
+    const t = document.querySelector('#site-top .as-tabs'); if (t) t.classList.remove('open');
+  }
   function setActiveOld(id) {
     document.querySelectorAll('#site-top .as-tab').forEach((a) => {
       const on = (id === 'overview' && /#overview$/.test(a.getAttribute('href'))) || (id === 'outlook' && /#outlook$/.test(a.getAttribute('href')));
