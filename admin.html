@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · AgriSource</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="nav.js"></script>
+<script src="config.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f6f5; color: #212529; font: 14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .shell-hide { display: none !important; }
+  .ad { max-width: 1200px; margin: 0 auto; padding: 26px 20px 60px; }
+  .ad h1 { font-family: "Josefin Sans", system-ui, sans-serif; font-weight: 600; font-size: 30px; margin: 0 0 4px; }
+  .ad-sub { color: #6b6a6b; margin: 0 0 18px; }
+  .ad-tabs { display: flex; gap: 4px; background: #ececeb; border-radius: 10px; padding: 4px; width: max-content; max-width: 100%; margin-bottom: 18px; }
+  .ad-tabs button { font: inherit; font-weight: 600; font-size: 14px; border: 0; background: transparent; color: #6b6a6b; padding: 8px 16px; border-radius: 7px; cursor: pointer; }
+  .ad-tabs button[aria-selected="true"] { background: #fff; color: #212529; box-shadow: 0 1px 3px rgba(0,0,0,.1), inset 0 -2px 0 #d8070e; }
+  .card { background: #fff; border: 1px solid #e3e2e2; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-family: "Josefin Sans", system-ui, sans-serif; font-weight: 600; font-size: 18px; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 4px; }
+  .muted { color: #6b6a6b; font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid #d3d8d2; background: #fff; color: #212529; border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #d8070e; }
+  .btn.primary { background: #d8070e; border-color: #d8070e; color: #fff; }
+  .btn.primary:hover { background: #ae050b; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .search { font: inherit; padding: 8px 10px; border: 1px solid #d3d8d2; border-radius: 8px; min-width: 220px; flex: 1; max-width: 320px; }
+  .tbl-wrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #ececeb; vertical-align: middle; }
+  th { font-family: "Josefin Sans", system-ui, sans-serif; font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: #6b6a6b; background: #fafaf9; }
+  td.email { font-weight: 600; word-break: break-all; }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .p-wait { background: #fdf5dc; color: #8a6d0c; } .p-ok { background: #e9f5ec; color: #1d7a3e; } .p-no { background: #fbeeec; color: #b3060c; } .p-pw { background: #ececeb; color: #555; }
+  select { font: inherit; font-size: 13.5px; padding: 5px 8px; border: 1px solid #d3d8d2; border-radius: 7px; background: #fff; }
+  .drop { border: 2px dashed #cfcfcd; border-radius: 12px; padding: 26px; text-align: center; background: #fbfbfa; transition: border-color .15s, background .15s; }
+  .drop.over { border-color: #d8070e; background: #fdeceb; }
+  .drop b { font-family: "Josefin Sans", system-ui, sans-serif; font-size: 18px; }
+  .ok { color: #1d7a3e; font-weight: 600; } .err { color: #b3060c; font-weight: 600; } .warn { color: #8a6d0c; font-weight: 600; }
+  .steps { margin: 8px 0 0; padding-left: 20px; } .steps li { margin: 4px 0; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #212529; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; z-index: 60; }
+  .count { background: #d8070e; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header id="site-top" class="shell-hide"></header>
+<main class="ad" id="ad" hidden>
+  <h1>Admin</h1>
+  <p class="ad-sub">Approve people, set what they can see, and upload new data to the website.</p>
+  <div class="ad-tabs" role="tablist">
+    <button type="button" role="tab" id="t-users" aria-selected="true">Users <span class="count shell-hide" id="waiting-count"></span></button>
+    <button type="button" role="tab" id="t-data" aria-selected="false">Data files</button>
+  </div>
+
+  <section id="p-users">
+    <div class="card">
+      <h2>Users</h2>
+      <p class="muted">New sign-ups wait until you approve them. Invited people are approved automatically but must create a password first. <b>Basic</b> sees ARC/PLC, Data &amp; charts and Export Sales; <b>Full</b> sees everything. To invite someone, use Supabase → Authentication → Users → Add user → Send invitation.</p>
+      <div class="row" style="margin-top:10px"><input class="search" id="q" type="search" placeholder="Search by email"><button class="btn" id="reload" type="button">Refresh</button></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Email</th><th>Status</th><th>Access</th><th>Joined</th><th>Last sign-in</th><th></th></tr></thead>
+        <tbody id="users"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="p-data" hidden>
+    <div class="card">
+      <h2>Upload new data</h2>
+      <p class="muted">Drop the files from the update Claude gives you. Each file replaces the one with the same name; the website shows the new numbers the next time someone opens it.</p>
+      <label class="drop" id="drop" style="display:block;margin-top:12px;cursor:pointer">
+        <b>Drop files here</b><br><span class="muted">or click to choose them · CSV and JSON files from the update</span>
+        <input type="file" id="pick" multiple accept=".csv,.json" hidden>
+      </label>
+      <div id="up-log" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Files on the website</h2>
+      <p class="muted">What the website is using now, and when each file was last replaced.</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>File</th><th>Used for</th><th>Last updated</th><th>Size</th></tr></thead>
+        <tbody id="files"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>How updates work</h2>
+      <ol class="steps">
+        <li>Ask Claude: <i>“Make the website update files.”</i> You'll get a zip of data files.</li>
+        <li>Unzip it, then drop all the files into the box above.</li>
+        <li>Open Overview and check the dates at the top match the new data.</li>
+      </ol>
+      <p class="muted">Page design changes (new tabs, new charts) are different: those come as .html files you upload to GitHub.</p>
+    </div>
+  </section>
+</main>
+<div id="loading" class="muted" style="text-align:center;margin:60px">Loading…</div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const cfg = window.APP_CONFIG || {};
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+const BUCKET = 'dashboard-data';
+const KNOWN = {
+  'export_pack.json': 'Export sales tab and Overview', 'model_current.json': 'Forecast (this month)', 'model_backtest.json': 'Forecast accuracy',
+  'mya_prices.csv': 'WASDE projections', 'mya_sources.csv': 'Comparison with other forecasts', 'forecast_log.csv': 'Forecast log',
+  'forecaster_accuracy.csv': 'Track record', 'nass_monthly.csv': 'Sales by month', 'century_prices.csv': 'Price history since 1908',
+  'options_iv.csv': 'Options ranges', 'basis_check.csv': 'Basis check', 'plc_params.csv': 'PLC', 'plc_history.csv': 'ARC/PLC look-back',
+  'arc_counties.csv': 'ARC-CO counties', 'arc_params.csv': 'ARC-CO settings', 'export_pace.csv': 'Export sales signal',
+  'wasde_residuals.csv': 'Next WASDE prediction', 'wasde_schedule.csv': 'WASDE dates', 'ytd_backtest.csv': 'Year-to-date backtest'
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (t) => (t ? new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+const day = (t) => (t ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3000); }
+
+const acct = await SiteNav.account(sb);
+if (!acct || !acct.ok) location.replace('./');
+else if (!acct.isAdmin) { location.replace('./'); }
+else {
+  SiteNav.render({ active: 'admin', email: acct.session.user.email, access: acct.access, isAdmin: true, onSignOut: async () => { await sb.auth.signOut(); location.replace('./'); } });
+  $('loading').hidden = true; $('ad').hidden = false;
+  start();
+}
+
+function start() {
+  const tab = (name) => {
+    $('t-users').setAttribute('aria-selected', String(name === 'users')); $('t-data').setAttribute('aria-selected', String(name === 'data'));
+    $('p-users').hidden = name !== 'users'; $('p-data').hidden = name !== 'data';
+    if (name === 'data') loadFiles();
+  };
+  $('t-users').onclick = () => tab('users');
+  $('t-data').onclick = () => tab('data');
+  $('reload').onclick = loadUsers;
+  $('q').oninput = drawUsers;
+  if (location.hash === '#data') tab('data');
+  loadUsers();
+
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (ev) => upload([...ev.dataTransfer.files]));
+  $('pick').onchange = (ev) => { upload([...ev.target.files]); ev.target.value = ''; };
+}
+
+// ---------- users ----------
+let users = [];
+async function loadUsers() {
+  const { data, error } = await sb.rpc('admin_list_users');
+  if (error) { $('users').innerHTML = `<tr><td colspan="6" class="err">${esc(error.message)}. Has admin.sql been run in Supabase?</td></tr>`; return; }
+  users = data || [];
+  const waiting = users.filter((u) => !u.approved).length;
+  $('waiting-count').textContent = waiting; $('waiting-count').classList.toggle('shell-hide', !waiting);
+  drawUsers();
+}
+function status(u) {
+  if (!u.approved) return '<span class="pill p-wait">Waiting for approval</span>';
+  if (!u.has_password) return '<span class="pill p-pw">Invited · no password yet</span>';
+  return '<span class="pill p-ok">Active</span>';
+}
+function drawUsers() {
+  const q = $('q').value.trim().toLowerCase();
+  const me = acct.session.user.id;
+  const list = users.filter((u) => !q || (u.email || '').toLowerCase().includes(q));
+  if (!list.length) { $('users').innerHTML = '<tr><td colspan="6" class="muted">No one matches.</td></tr>'; return; }
+  $('users').innerHTML = list.map((u) => {
+    const self = u.user_id === me;
+    return `<tr data-id="${esc(u.user_id)}">
+      <td class="email">${esc(u.email)}${u.is_admin ? ' <span class="pill p-pw">admin</span>' : ''}${self ? ' <span class="muted">(you)</span>' : ''}</td>
+      <td>${status(u)}</td>
+      <td>${self ? esc(u.access) : `<select data-act="access" aria-label="Access for ${esc(u.email)}"><option value="basic"${u.access === 'basic' ? ' selected' : ''}>Basic</option><option value="full"${u.access === 'full' ? ' selected' : ''}>Full</option></select>`}</td>
+      <td>${day(u.requested_at)}</td><td>${u.last_sign_in_at ? day(u.last_sign_in_at) : '<span class="muted">never</span>'}</td>
+      <td>${self ? '' : u.approved ? '<button class="btn" data-act="remove" type="button">Remove access</button>' : '<button class="btn primary" data-act="approve" type="button">Approve</button>'}</td></tr>`;
+  }).join('');
+}
+$('users').addEventListener('click', (e) => { const b = e.target.closest('button[data-act]'); if (b) act(b); });
+$('users').addEventListener('change', (e) => { const s = e.target.closest('select[data-act]'); if (s) act(s); });
+async function act(el) {
+  const id = el.closest('tr').dataset.id, u = users.find((x) => x.user_id === id); if (!u) return;
+  const a = el.dataset.act;
+  let approved = u.approved, access = u.access;
+  if (a === 'approve') approved = true;
+  if (a === 'remove') approved = false;
+  if (a === 'access') access = el.value;
+  el.disabled = true;
+  const { error } = await sb.rpc('admin_set_user', { uid: id, p_approved: approved, p_access: access });
+  el.disabled = false;
+  if (error) { toast(error.message); return drawUsers(); }
+  Object.assign(u, { approved, access });
+  toast(a === 'approve' ? `${u.email} approved` : a === 'remove' ? `${u.email} no longer has access` : `${u.email} now has ${access} access`);
+  loadUsers();
+}
+
+// ---------- data files ----------
+async function loadFiles() {
+  const { data, error } = await sb.storage.from(BUCKET).list('', { limit: 200, sortBy: { column: 'name', order: 'asc' } });
+  if (error) { $('files').innerHTML = `<tr><td colspan="4" class="err">${esc(error.message)}</td></tr>`; return; }
+  const have = new Map((data || []).filter((f) => f.name && !f.name.startsWith('.')).map((f) => [f.name, f]));
+  const names = [...new Set([...Object.keys(KNOWN), ...have.keys()])].sort();
+  $('files').innerHTML = names.map((n) => {
+    const f = have.get(n);
+    return `<tr><td><b>${esc(n)}</b></td><td>${esc(KNOWN[n] || 'Not used by the website')}</td><td>${f ? esc(when(f.updated_at || f.created_at)) : '<span class="err">Missing</span>'}</td><td>${f && f.metadata ? Math.round((f.metadata.size || 0) / 1024) + ' KB' : ''}</td></tr>`;
+  }).join('');
+}
+async function upload(files) {
+  if (!files.length) return;
+  const log = $('up-log'); log.innerHTML = '';
+  let ok = 0;
+  for (const file of files) {
+    const line = document.createElement('div'); log.append(line);
+    if (!/\.(csv|json)$/i.test(file.name)) { line.innerHTML = `<span class="err">✗</span> ${esc(file.name)}: not a CSV or JSON file, skipped`; continue; }
+    if (/\.json$/i.test(file.name)) { try { JSON.parse(await file.text()); } catch { line.innerHTML = `<span class="err">✗</span> ${esc(file.name)}: this JSON file is damaged, skipped`; continue; } }
+    line.innerHTML = `… ${esc(file.name)}`;
+    const { error } = await sb.storage.from(BUCKET).upload(file.name, file, { upsert: true, contentType: /\.json$/i.test(file.name) ? 'application/json' : 'text/csv', cacheControl: '60' });
+    if (error) line.innerHTML = `<span class="err">✗</span> ${esc(file.name)}: ${esc(error.message)}`;
+    else { ok++; line.innerHTML = `<span class="ok">✓</span> ${esc(file.name)}${KNOWN[file.name] ? '' : ' <span class="warn">(the website doesn\'t use a file with this name; check the spelling)</span>'}`; }
+  }
+  toast(`${ok} of ${files.length} file${files.length === 1 ? '' : 's'} uploaded`);
+  loadFiles();
+}
+</script>
+</body>
+</html>

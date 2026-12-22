@@ -73,11 +73,12 @@
   .shell-brand .shell-title { font-family: var(--head); text-transform: uppercase; letter-spacing: .06em; font-size: 13.5px; padding-top: 3px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .shell-who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
   .shell-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--charcoal); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; text-transform: uppercase; }
+  .shell-nav { text-decoration: none; font-weight: 600; color: var(--brand) !important; border-color: var(--brand) !important; }
   .shell-out { font: inherit; font-size: 13px; border: 1px solid #d3d8d2; background: #fff; color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .shell-loading { max-width: 1200px; margin: 60px auto; padding: 0 20px; color: var(--muted); text-align: center; }
   .shell-spinner { width: 28px; height: 28px; border: 3px solid var(--brand-soft); border-top-color: var(--brand); border-radius: 50%; margin: 0 auto 14px; animation: shell-spin .8s linear infinite; }
   @keyframes shell-spin { to { transform: rotate(360deg); } }
-  @media (max-width: 600px) { .shell-brand .shell-title, .shell-who #email { display: none; } }
+  @media (max-width: 600px) { .shell-brand .shell-title, .shell-who #email { display: none; } .shell-nav { font-size: 12px; padding: 5px 8px; } }
 
   /* Design tokens the dashboard's own styles use */
   #dash-root {
@@ -106,11 +107,19 @@
   #dash-root.access-basic [data-csv="forecaster_accuracy"], #dash-root.access-basic [data-csv="model_backtest"], #dash-root.access-basic [data-csv="ytd_backtest"],
   #dash-root.access-basic [data-csv="dec_years"], #dash-root.access-basic [data-csv="narrowing"] { display: none !important; }
   .shell-badge { font-family: var(--head); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 600; padding: 3px 8px 2px; border-radius: 999px; background: var(--gold-soft); color: #8a6d0c; }
+
+  #dash-root.access-basic .mx-ov-sec:has(#ov-corn), #dash-root.access-basic #ov-nextw-corn, #dash-root.access-basic #ov-nextw-soy { display: none !important; }
+  #dash-root #exp-edit, #dash-root #exp-edit-usda, #dash-root #exp-editor, #dash-root #exp-usda-editor { display: none !important; }
+  #dash-root .exp-panel[hidden] { display: none !important; }
+  #dash-root .mx-brand { display: none !important; }
+  #dash-root .mx-tab-btn, #dash-root .mx-brand-h, #dash-root .mx-ov-title, #dash-root .exp-title, #dash-root .exp-group, #dash-root .mx-kicker { font-family: "Josefin Sans", system-ui, sans-serif !important; }
   @media print { .shell-top, .si { display: none !important; } body { background: #fff; } #dash-root { padding: 0; max-width: none; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<link rel="stylesheet" href="site.css">
+<script src="nav.js"></script>
 <script src="config.js"></script>
 <script>
 // Small stand-in for the dashboard engine the Claude version runs on.
@@ -247,7 +256,7 @@
       schedule(false);
     },
     resetParams() { params = {}; Object.keys(calcCache).forEach((k) => delete calcCache[k]); schedule(false); },
-    setLink(name) { try { history.replaceState(null, '', '#' + encodeURIComponent(name)); } catch (e) { /* ignore */ } }
+    setLink() { /* the site uses the address for its own tabs */ }
   };
 
   // CSV/JSON downloads that the dashboard offers.
@@ -283,6 +292,8 @@
   }
 
   // Load every data file, then put the page in place and run its scripts in order.
+  window.dashRefresh = function () { if (started) schedule(false); };
+
   window.startDashboard = async function (mountEl, pageTemplate, files, readFile) {
     root = mountEl;
     await Promise.all(files.map(async (f) => {
@@ -298,6 +309,7 @@
       }
     }));
 
+    if (!datasets.export_edits) { const e = { status: 'ok', data: [], refreshing: false, truncated: false, meta: null, message: '' }; Object.defineProperty(e, 'columns', { value: [], enumerable: false }); datasets.export_edits = e; }
     const frag = pageTemplate.content.cloneNode(true);
     const scripts = Array.from(frag.querySelectorAll('script'));
     scripts.forEach((s) => s.remove());
@@ -324,10 +336,7 @@
 </script>
 </head>
 <body>
-<header class="shell-top shell-hide" id="topbar">
-  <div class="shell-brand"><img src="https://agrisourceonline.com/wp-content/uploads/2026/01/agrisource_logo.jpeg" alt="AgriSource" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'si-word',textContent:'AgriSource'}))"><span class="shell-title">Corn &amp; soybean season-average price</span></div>
-  <div class="shell-who" id="who"><span id="email"></span><span class="shell-badge shell-hide" id="badge">Basic access</span><span class="shell-avatar" id="avatar" aria-hidden="true"></span><button class="shell-out" id="signout" type="button">Sign out</button></div>
-</header>
+<header id="site-top" class="shell-hide"></header>
 
 <div class="si shell-hide" id="signin">
   <section class="si-hero" aria-hidden="true">
@@ -426,7 +435,7 @@
 </div>
 
 <div id="loading" class="shell-loading shell-hide"><div class="shell-spinner"></div>Loading the dashboard…</div>
-<div id="dash-root"></div>
+<div id="view-outlook" hidden><div id="dash-root"></div></div>
 
 <template id="dash-page">
 <meta name="dash-one-writer">
@@ -555,10 +564,103 @@
   .mx-sum .mx-big { font-size: 1.8rem; margin: 4px 0; }
   .mx-sum .mx, .mx-sum.mx, .mx-sum .mx-tab { gap: 12px; }
 }
+
+/* AgriSource look */
+@font-face { font-family: "AgriSource Head"; src: url("/_blob/acf4b6a01678878daed5a86fcdc6a1d1") format("woff2"); font-weight: 600; font-display: swap; }
+.mx { --as-red: #d8070e; --as-gold: #f2c744; }
+.mx-brand { display: flex; align-items: center; gap: var(--cds-gap-md); padding-bottom: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); border-bottom: 3px solid var(--as-red); }
+.mx-logo { height: 52px; width: auto; display: block; }
+.mx-kicker { font-family: "AgriSource Head", var(--font-anthropic-sans); text-transform: uppercase; letter-spacing: .14em; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--as-red); }
+.mx-tab-btn { font-family: "AgriSource Head", var(--font-anthropic-sans); text-transform: uppercase; letter-spacing: .06em; }
+.mx-tab-btn[aria-selected="true"] { border-bottom-color: var(--as-red); }
+.mx-ov-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm); }
+.mx-brand-h, .mx-ov-title { font-family: "AgriSource Head", var(--font-anthropic-sans); text-transform: uppercase; letter-spacing: .06em; }
+.mx-ov-sec { margin-top: var(--cds-gap-lg); }
+.mx-ov-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm); border-bottom: 2px solid var(--color-fg); padding-bottom: var(--cds-gap-xs); margin-bottom: var(--cds-gap-md); }
+.mx-ov-title { font-size: var(--cds-font-size-body); font-weight: 600; margin: 0; }
+.mx-golink { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--as-red); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.mx-golink:hover { text-decoration: underline; }
+.mx-ov-card .mx-card-title { margin: 0; }
+.mx-ov-grid4 { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.mx-ov-grid3 { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.mx-mid { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.9rem; line-height: 1.1; margin: var(--cds-gap-sm) 0; font-variant-numeric: tabular-nums; }
+.mx-ex-chart { min-height: 380px; }
+.mx-ex-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); margin-top: var(--cds-gap-xs); }
+.mx-ex-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.mx-ex-key { display: inline-block; width: 18px; }
+.mx-ex-bar { height: 10px; border-radius: 2px; }
+.mx-ex-dash { border-top: 2.5px dashed; }
+.mx-ex-dot { border-top: 2px dotted; }
+@media print { .mx-golink { display: none; } }
+/* Export sales tab */
+.exp { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.exp-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); flex-wrap: wrap; }
+.exp-views { display: inline-flex; gap: 2px; background: color-mix(in srgb, var(--color-fg) 7%, transparent); padding: 3px; border-radius: 8px; }
+.exp-view { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); border: 0; background: transparent; color: var(--color-fg-muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+.exp-view[aria-selected="true"] { background: var(--color-panel); color: var(--color-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12), inset 0 -2px 0 var(--as-red); }
+.exp-status { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.exp-charts { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 860px) { .exp-charts { grid-template-columns: minmax(0, 1fr); } }
+.exp-side { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+.exp-pdfbox { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
+.exp-hint { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.exp-err { color: var(--color-bad) !important; }
+.exp-latest { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding-bottom: 4px; }
+.exp-group { font-family: "AgriSource Head", var(--font-anthropic-sans); font-weight: 600; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-fg-muted); margin: 10px 10px 4px; }
+.exp-kpi { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); }
+.exp-kpi span { color: var(--color-fg-muted); font-size: 12px; } .exp-kpi b { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.exp-kpi em { grid-column: 1 / -1; font-style: normal; color: var(--color-fg-muted); font-size: 11.5px; }
+.exp-list { display: flex; flex-direction: column; gap: 1px; }
+.exp-item { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; border: 0; background: transparent; color: var(--color-fg); padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.exp-item:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+.exp-item.on { background: var(--color-panel); box-shadow: inset 3px 0 0 var(--as-red); }
+.exp-main, .exp-panel { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+.exp-panel.exp-charts { display: grid; }
+@media (max-width: 860px) { .exp-panel.exp-charts { grid-template-columns: minmax(0, 1fr); } }
+.exp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cds-gap-md); flex-wrap: wrap; }
+.exp-title { font-family: "AgriSource Head", var(--font-anthropic-sans); font-weight: 600; font-size: 24px; margin: 0; }
+.exp-meta { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+.exp-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.exp-btn { font: inherit; font-size: 13px; font-weight: 500; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+.exp-btn:hover { border-color: var(--as-red); }
+.exp-btn:disabled { opacity: .5; cursor: default; }
+.exp-primary { background: var(--as-red); border-color: var(--as-red); color: #fff; }
+.exp-primary:hover { background: #ae050b; }
+.exp-msg { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-ok); }
+.exp-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 8px; overflow: hidden; min-height: 300px; }
+.exp-card svg { display: block; width: 100%; height: auto; }
+.exp-sheet { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; overflow-x: auto; }
+details.exp-sheet > summary { padding: 10px 12px; cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.exp-tall { max-height: 520px; overflow: auto; }
+.exp-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+.exp-table th, .exp-table td { padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+.exp-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-fg) 5%, var(--color-panel)); position: sticky; top: 0; }
+.exp-table th:first-child, .exp-table td:first-child { text-align: left; }
+.exp-table tr.exp-est td { background: color-mix(in srgb, var(--as-gold) 14%, transparent); }
+.exp-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 8%, transparent); color: var(--color-fg-muted); font-size: 11px; font-weight: 600; }
+.exp-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: 10px 12px; margin: 0; max-width: 80ch; }
+.exp-link { font: inherit; border: 0; background: none; color: var(--as-red); cursor: pointer; padding: 0; text-decoration: underline; }
+.exp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
+.exp-kcard { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.exp-kcard span { font-size: 12px; color: var(--color-fg-muted); } .exp-kcard b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 28px; font-variant-numeric: tabular-nums; } .exp-kcard em { font-style: normal; font-size: 12px; color: var(--color-fg-muted); }
+.exp-week { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.exp-week .sheet { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; overflow-x: auto; }
+.exp-week .sheet-h { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--color-border-line); }
+.exp-week .sheet table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.exp-week .sheet th, .exp-week .sheet td { padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); text-align: right; } .exp-week .sheet th:first-child, .exp-week .sheet td:first-child { text-align: left; }
+.exp-week .hint { color: var(--color-fg-muted); font-size: 12px; }
+.exp-editor { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.exp-edit-h { margin: 0; font-weight: var(--cds-font-weight-medium); }
+.exp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+.exp-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--color-fg-muted); min-width: 0; }
+.exp-f input { font: inherit; font-size: 14px; color: var(--color-fg); padding: 7px 9px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-bg); min-width: 0; }
+@media print { .exp-bar, .exp-side, .exp-actions, .exp-editor, .exp-msg, #exp-chart-data, .exp-note button { display: none !important; } .exp-charts { display: block; } .exp-panel[hidden] { display: flex !important; } .exp-panel.exp-charts { display: block !important; } }
+
 </style>
 
 <div class="mx">
   <header id="top">
+    <div class="mx-brand"><img class="mx-logo" src="/_blob/6ab0e92a5837c4fdad5e01204c66fb7f" alt="AgriSource"><span class="mx-kicker">AgriSource · grain marketing</span></div>
     <h1 class="mx-title">Corn and soybean season-average price forecast</h1>
     <p class="mx-lede" id="takeaway">Forecast 2026/27 season-average price (<button type="button" class="mx-term" aria-expanded="false">MYA<span class="mx-def" role="tooltip">Marketing-year average price: USDA's national average of the prices farmers receive each month, September–August, weighted by how much they sell that month. It's the price ARC and PLC payments use.</span></button>): <b data-draw="kv" data-source="forecast" data-field="blend" data-where="crop=Corn" data-fmt="usd" class="dash-skeleton">—</b> for corn (<button type="button" class="mx-term" aria-expanded="false">most likely<span class="mx-def" role="tooltip">Where the final price landed in 2 of 3 past years, given how far this forecast missed at this point in the season (2008–2025, tested on held-out years).</span></button> <span data-draw="kv" data-source="forecast" data-field="typ_lo" data-where="crop=Corn" data-fmt="usd">—</span>–<span data-draw="kv" data-source="forecast" data-field="typ_hi" data-where="crop=Corn" data-fmt="usd">—</span>; <button type="button" class="mx-term" aria-expanded="false">8 in 10<span class="mx-def" role="tooltip">About an 8-in-10 chance the final price lands inside. It averages three methods: this forecast's past misses (2008–2025), price swings since 1908, and today's options prices. Use it for planning around bad years.</span></button> <span data-draw="kv" data-source="risk" data-field="r_low" data-where="crop=Corn" data-fmt="usd">—</span>–<span data-draw="kv" data-source="risk" data-field="r_high" data-where="crop=Corn" data-fmt="usd">—</span>) and <b data-draw="kv" data-source="forecast" data-field="blend" data-where="crop=Soybeans" data-fmt="usd" class="dash-skeleton">—</b> for soybeans (most likely <span data-draw="kv" data-source="forecast" data-field="typ_lo" data-where="crop=Soybeans" data-fmt="usd">—</span>–<span data-draw="kv" data-source="forecast" data-field="typ_hi" data-where="crop=Soybeans" data-fmt="usd">—</span>; 8 in 10 <span data-draw="kv" data-source="risk" data-field="r_low" data-where="crop=Soybeans" data-fmt="usd">—</span>–<span data-draw="kv" data-source="risk" data-field="r_high" data-where="crop=Soybeans" data-fmt="usd">—</span>). Chance of a <button type="button" class="mx-term" aria-expanded="false">PLC<span class="mx-def" role="tooltip">Price Loss Coverage: a USDA program that pays when the season-average price falls below the effective reference price.</span></button> payment: <b data-draw="kv" data-source="risk" data-field="prob_plc" data-where="crop=Corn" data-fmt="pct0">—</b> for corn, <b data-draw="kv" data-source="risk" data-field="prob_plc" data-where="crop=Soybeans" data-fmt="pct0">—</b> for soybeans.</p>
     <p class="mx-changed" id="changed" data-draw="changed" data-source="forecast forecast_log mya_prices">—</p>
@@ -576,13 +678,93 @@
       </ul>
     </details>
     <nav class="mx-tabs" role="tablist" aria-label="Dashboard sections">
-      <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-forecast" aria-selected="true">Forecast</button>
+      <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-overview" aria-selected="true">Overview</button>
+      <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-forecast" aria-selected="false">Forecast</button>
       <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-history" aria-selected="false">History &amp; accuracy</button>
       <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-data" aria-selected="false">Data &amp; charts</button>
+      <button type="button" class="mx-tab-btn" role="tab" data-tab="tab-exports" aria-selected="false">Export sales</button>
     </nav>
   </header>
 
-  <section class="mx-tab" id="tab-forecast" role="tabpanel">
+  <section class="mx-tab" id="tab-overview" role="tabpanel">
+  <section class="mx-card" id="overview" data-embeddable>
+    <div class="mx-ov-head">
+      <h2 class="mx-h2 mx-brand-h">Market snapshot</h2>
+      <p class="mx-caption">Futures <span data-draw="kv" data-source="forecast" data-field="settle_date" data-where="crop=Corn" data-fmt="text">—</span> · WASDE <span data-draw="kv" data-source="forecast" data-field="wasde_label" data-where="crop=Corn" data-fmt="text">—</span> · export sales week ending <span data-draw="kv" data-source="export_summary" data-field="week_label" data-where="crop=Corn" data-fmt="text">—</span></p>
+    </div>
+
+    <div class="mx-ov-sec">
+      <div class="mx-ov-sec-h"><h3 class="mx-ov-title">Season-average price · 2026/27</h3><button type="button" class="mx-golink" data-goto="tab-forecast">Full forecast →</button></div>
+      <div class="mx-kpis">
+        <article class="mx-card mx-ov-card" id="ov-corn" data-embeddable>
+          <h4 class="mx-card-title">Corn forecast</h4>
+          <div class="mx-big"><span data-draw="kv" data-source="forecast" data-field="blend" data-where="crop=Corn" data-fmt="usd" class="dash-skeleton">—</span><span class="mx-unit">/bu</span></div>
+          <p class="mx-sub">Most likely <b data-draw="kv" data-source="forecast" data-field="typ_lo" data-where="crop=Corn" data-fmt="usd">—</b>–<b data-draw="kv" data-source="forecast" data-field="typ_hi" data-where="crop=Corn" data-fmt="usd">—</b> · 8 in 10 <span data-draw="kv" data-source="risk" data-field="r_low" data-where="crop=Corn" data-fmt="usd">—</span>–<span data-draw="kv" data-source="risk" data-field="r_high" data-where="crop=Corn" data-fmt="usd">—</span></p>
+          <p class="mx-caption">USDA <span data-draw="kv" data-source="forecast" data-field="wasde" data-where="crop=Corn" data-fmt="usd">—</span> · futures model <span data-draw="kv" data-source="forecast" data-field="model" data-where="crop=Corn" data-fmt="usd">—</span></p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-soy" data-embeddable>
+          <h4 class="mx-card-title">Soybeans forecast</h4>
+          <div class="mx-big"><span data-draw="kv" data-source="forecast" data-field="blend" data-where="crop=Soybeans" data-fmt="usd" class="dash-skeleton">—</span><span class="mx-unit">/bu</span></div>
+          <p class="mx-sub">Most likely <b data-draw="kv" data-source="forecast" data-field="typ_lo" data-where="crop=Soybeans" data-fmt="usd">—</b>–<b data-draw="kv" data-source="forecast" data-field="typ_hi" data-where="crop=Soybeans" data-fmt="usd">—</b> · 8 in 10 <span data-draw="kv" data-source="risk" data-field="r_low" data-where="crop=Soybeans" data-fmt="usd">—</span>–<span data-draw="kv" data-source="risk" data-field="r_high" data-where="crop=Soybeans" data-fmt="usd">—</span></p>
+          <p class="mx-caption">USDA <span data-draw="kv" data-source="forecast" data-field="wasde" data-where="crop=Soybeans" data-fmt="usd">—</span> · futures model <span data-draw="kv" data-source="forecast" data-field="model" data-where="crop=Soybeans" data-fmt="usd">—</span></p>
+        </article>
+      </div>
+    </div>
+
+    <div class="mx-ov-sec">
+      <div class="mx-ov-sec-h"><h3 class="mx-ov-title">USDA and farm programs</h3><button type="button" class="mx-golink" data-goto="tab-forecast">Details →</button></div>
+      <div class="mx-ov-grid4">
+        <article class="mx-card mx-ov-card" id="ov-nextw-corn" data-embeddable>
+          <h4 class="mx-card-title">Corn · next WASDE <span data-draw="kv" data-source="next_wasde" data-field="next_label" data-where="crop=Corn" data-fmt="text">—</span></h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="next_wasde" data-field="mode" data-where="crop=Corn" data-fmt="usd" class="dash-skeleton">—</span> <span class="mx-unit">most likely</span></div>
+          <p class="mx-caption">Cut <span data-draw="kv" data-source="next_wasde" data-field="p_down" data-where="crop=Corn" data-fmt="pct0">—</span> · unchanged <span data-draw="kv" data-source="next_wasde" data-field="p_unch" data-where="crop=Corn" data-fmt="pct0">—</span> · raised <span data-draw="kv" data-source="next_wasde" data-field="p_up" data-where="crop=Corn" data-fmt="pct0">—</span></p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-nextw-soy" data-embeddable>
+          <h4 class="mx-card-title">Soybeans · next WASDE <span data-draw="kv" data-source="next_wasde" data-field="next_label" data-where="crop=Soybeans" data-fmt="text">—</span></h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="next_wasde" data-field="mode" data-where="crop=Soybeans" data-fmt="usd" class="dash-skeleton">—</span> <span class="mx-unit">most likely</span></div>
+          <p class="mx-caption">Cut <span data-draw="kv" data-source="next_wasde" data-field="p_down" data-where="crop=Soybeans" data-fmt="pct0">—</span> · unchanged <span data-draw="kv" data-source="next_wasde" data-field="p_unch" data-where="crop=Soybeans" data-fmt="pct0">—</span> · raised <span data-draw="kv" data-source="next_wasde" data-field="p_up" data-where="crop=Soybeans" data-fmt="pct0">—</span></p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-plc-corn" data-embeddable>
+          <h4 class="mx-card-title">Corn · chance of a PLC payment</h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="risk" data-field="prob_plc" data-where="crop=Corn" data-fmt="pct0" class="dash-skeleton">—</span></div>
+          <p class="mx-caption">Effective reference price <span data-draw="kv" data-source="risk" data-field="erp" data-where="crop=Corn" data-fmt="usd">—</span> · expected payment <span data-draw="kv" data-source="risk" data-field="exp_plc" data-where="crop=Corn" data-fmt="usd">—</span>/bu</p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-plc-soy" data-embeddable>
+          <h4 class="mx-card-title">Soybeans · chance of a PLC payment</h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="risk" data-field="prob_plc" data-where="crop=Soybeans" data-fmt="pct0" class="dash-skeleton">—</span></div>
+          <p class="mx-caption">Effective reference price <span data-draw="kv" data-source="risk" data-field="erp" data-where="crop=Soybeans" data-fmt="usd">—</span> · expected payment <span data-draw="kv" data-source="risk" data-field="exp_plc" data-where="crop=Soybeans" data-fmt="usd">—</span>/bu</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="mx-ov-sec">
+      <div class="mx-ov-sec-h"><h3 class="mx-ov-title">Export sales</h3><button type="button" class="mx-golink" data-goto="tab-exports">Export sales →</button></div>
+      <div class="mx-ov-grid3">
+        <article class="mx-card mx-ov-card" id="ov-ex-corn" data-embeddable>
+          <h4 class="mx-card-title">Corn <span data-draw="kv" data-source="export_summary" data-field="my" data-where="crop=Corn" data-fmt="text">—</span> commitments</h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="export_summary" data-field="commit" data-where="crop=Corn" data-fmt="n0" class="dash-skeleton">—</span> <span class="mx-unit">mil bu</span></div>
+          <p class="mx-sub"><b data-draw="kv" data-source="export_summary" data-field="pct_usda" data-where="crop=Corn" data-fmt="pct0">—</b> of USDA · 5-yr average <span data-draw="kv" data-source="export_summary" data-field="avg_pct" data-where="crop=Corn" data-fmt="pct0">—</span></p>
+          <p class="mx-caption">Net sales <span data-draw="kv" data-source="export_summary" data-field="net" data-where="crop=Corn" data-fmt="n1">—</span> this week · <span data-draw="kv" data-source="export_summary" data-field="yoy_pct" data-where="crop=Corn" data-fmt="spct">—</span> vs. last year</p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-ex-soy" data-embeddable>
+          <h4 class="mx-card-title">Soybeans <span data-draw="kv" data-source="export_summary" data-field="my" data-where="crop=Soybeans" data-fmt="text">—</span> commitments</h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="export_summary" data-field="commit" data-where="crop=Soybeans" data-fmt="n0" class="dash-skeleton">—</span> <span class="mx-unit">mil bu</span></div>
+          <p class="mx-sub"><b data-draw="kv" data-source="export_summary" data-field="pct_usda" data-where="crop=Soybeans" data-fmt="pct0">—</b> of USDA · 5-yr average <span data-draw="kv" data-source="export_summary" data-field="avg_pct" data-where="crop=Soybeans" data-fmt="pct0">—</span></p>
+          <p class="mx-caption">Net sales <span data-draw="kv" data-source="export_summary" data-field="net" data-where="crop=Soybeans" data-fmt="n1">—</span> this week · <span data-draw="kv" data-source="export_summary" data-field="yoy_pct" data-where="crop=Soybeans" data-fmt="spct">—</span> vs. last year</p>
+        </article>
+        <article class="mx-card mx-ov-card" id="ov-ex-wheat" data-embeddable>
+          <h4 class="mx-card-title">Wheat <span data-draw="kv" data-source="export_summary" data-field="my" data-where="crop=Wheat" data-fmt="text">—</span> commitments</h4>
+          <div class="mx-mid"><span data-draw="kv" data-source="export_summary" data-field="commit" data-where="crop=Wheat" data-fmt="n0" class="dash-skeleton">—</span> <span class="mx-unit">mil bu</span></div>
+          <p class="mx-sub"><b data-draw="kv" data-source="export_summary" data-field="pct_usda" data-where="crop=Wheat" data-fmt="pct0">—</b> of USDA · 5-yr average <span data-draw="kv" data-source="export_summary" data-field="avg_pct" data-where="crop=Wheat" data-fmt="pct0">—</span></p>
+          <p class="mx-caption">Net sales <span data-draw="kv" data-source="export_summary" data-field="net" data-where="crop=Wheat" data-fmt="n1">—</span> this week · <span data-draw="kv" data-source="export_summary" data-field="yoy_pct" data-where="crop=Wheat" data-fmt="spct">—</span> vs. last year</p>
+        </article>
+      </div>
+    </div>
+    <p class="mx-caption">Forecasts are estimates, not USDA figures. Sources: USDA WASDE, NASS, ERS and FAS export sales; CME futures.</p>
+  </section>
+  </section>
+
+  <section class="mx-tab" id="tab-forecast" role="tabpanel" hidden>
   <section class="mx-card mx-print-break" id="forecast" data-embeddable>
     <div class="mx-head">
       <div>
@@ -1226,6 +1408,118 @@
     </ul>
   </details>
   </section>
+  <section class="mx-tab mx-print-break" id="tab-exports" role="tabpanel" hidden>
+  <div class="exp" id="exports">
+    <div class="exp-bar">
+      <div class="exp-views" role="tablist" aria-label="Export sales views">
+        <button type="button" class="exp-view" role="tab" data-expview="charts" aria-selected="true">Charts</button>
+        <button type="button" class="exp-view" role="tab" data-expview="week" aria-selected="false">This week</button>
+        <button type="button" class="exp-view" role="tab" data-expview="data" aria-selected="false">Weekly data</button>
+      </div>
+      <span class="exp-status">USDA FAS export sales · week ending <b data-draw="kv" data-source="export_summary" data-field="week_label" data-where="crop=Corn" data-fmt="text">—</b></span>
+    </div>
+
+    <!-- Charts -->
+    <div class="exp-panel exp-charts" id="exp-charts" data-exppanel="charts">
+      <aside class="exp-side">
+        <div class="exp-pdfbox">
+          <button type="button" class="exp-btn exp-primary" id="exp-pdf">Download all as PDF</button>
+          <span class="exp-hint" data-pdfmsg="idle">One chart per page, letter landscape</span>
+          <span class="exp-hint" data-pdfmsg="busy" hidden>Building the chart pack…</span>
+          <span class="exp-hint" data-pdfmsg="done" hidden>Chart pack saved.</span>
+          <span class="exp-hint exp-err" data-pdfmsg="fail" hidden>Couldn't build the PDF. Try again.</span>
+        </div>
+        <div class="exp-latest" data-draw="exp-latest" data-source="export_pack export_edits"></div>
+        <div class="exp-list" data-draw="exp-list" data-source="export_pack export_edits"></div>
+      </aside>
+      <div class="exp-main">
+        <div class="exp-head">
+          <div class="exp-head-t" data-draw="exp-head" data-source="export_pack export_edits">—</div>
+          <div class="exp-actions">
+            <button type="button" class="exp-btn" id="exp-edit">Edit chart</button>
+            <button type="button" class="exp-btn" id="exp-png">Download PNG</button>
+            <button type="button" class="exp-btn" id="exp-csv">Download CSV</button>
+            <button type="button" class="exp-btn" id="exp-copy">Copy for Excel</button>
+          </div>
+        </div>
+        <p class="exp-msg" data-expmsg="copied" hidden>Copied. Paste into Excel.</p>
+        <p class="exp-msg exp-err" data-expmsg="noclip" hidden>The clipboard is blocked here. Use Download CSV.</p>
+        <p class="exp-msg exp-err" data-expmsg="nodl" hidden>Downloads aren't available in this view.</p>
+        <p class="exp-msg exp-err" data-expmsg="noimg" hidden>Couldn't build the image. Try again.</p>
+        <div class="exp-editor" id="exp-editor" hidden>
+          <p class="exp-edit-h">Editing this chart. Changes preview live; nothing is shared until you save.</p>
+          <div class="exp-fields">
+            <label class="exp-f">Title<input data-k="title" type="text"></label>
+            <label class="exp-f">Subtitle<input data-k="subtitle" type="text"></label>
+            <label class="exp-f">Y-axis title<input data-k="yTitle" type="text"></label>
+            <label class="exp-f">Y min (blank = auto)<input data-k="yMin" type="text" inputmode="decimal"></label>
+            <label class="exp-f">Y max (blank = auto)<input data-k="yMax" type="text" inputmode="decimal"></label>
+            <label class="exp-f">Y step (blank = auto)<input data-k="yStep" type="text" inputmode="decimal"></label>
+          </div>
+          <div class="exp-actions">
+            <button type="button" class="exp-btn exp-primary" id="exp-save">Save for everyone</button>
+            <button type="button" class="exp-btn" id="exp-reset">Back to original</button>
+            <button type="button" class="exp-btn" id="exp-cancel">Cancel</button>
+          </div>
+          <p class="exp-msg exp-err" data-expmsg="nosave" hidden>That wasn't saved. Only editors of this dashboard can change charts for everyone.</p>
+        </div>
+        <p class="exp-msg" data-expmsg="saved" hidden>Saved for everyone.</p>
+        <div class="exp-card mx-chart" data-draw="exp-chart" data-source="export_pack export_edits"></div>
+        <details class="exp-sheet" id="exp-chart-data">
+          <summary>Chart data</summary>
+          <div class="exp-tall" data-draw="exp-chart-table" data-source="export_pack export_edits"></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- This week -->
+    <div class="exp-panel" id="exp-week" data-exppanel="week" hidden>
+      <div class="exp-head">
+        <div><h2 class="mx-h2">Export sales this week</h2>
+          <p class="mx-intro">USDA FAS weekly export sales in million bushels, against last year, the seasonal pace and the USDA estimate.</p></div>
+        <div class="exp-actions">
+          <button type="button" class="exp-btn" id="exp-edit-usda">Edit USDA estimates</button>
+          <button type="button" class="exp-btn" id="exp-sum-csv">Download CSV</button>
+          <button type="button" class="exp-btn" id="exp-sum-copy">Copy for Excel</button>
+        </div>
+      </div>
+      <p class="exp-msg" data-expmsg="sumcopied" hidden>Copied. Paste into Excel.</p>
+      <div class="exp-editor" id="exp-usda-editor" hidden>
+        <p class="exp-edit-h">USDA export estimates (million bushels). Saving updates the pace lines and percentages for everyone.</p>
+        <div class="exp-fields">
+          <label class="exp-f">Corn<input data-uc="corn" type="text" inputmode="decimal"></label>
+          <label class="exp-f">Soybeans<input data-uc="soybeans" type="text" inputmode="decimal"></label>
+          <label class="exp-f">Wheat<input data-uc="wheat" type="text" inputmode="decimal"></label>
+          <label class="exp-f">From WASDE report<input data-uc="report" type="text"></label>
+        </div>
+        <div class="exp-actions">
+          <button type="button" class="exp-btn exp-primary" id="exp-usda-save">Save for everyone</button>
+          <button type="button" class="exp-btn" id="exp-usda-cancel">Cancel</button>
+        </div>
+        <p class="exp-msg exp-err" data-expmsg="nousda" hidden>That wasn't saved. Only editors of this dashboard can change the USDA estimates.</p>
+      </div>
+      <div class="exp-week" data-draw="exp-week" data-source="export_pack export_edits"></div>
+    </div>
+
+    <!-- Weekly data -->
+    <div class="exp-panel" id="exp-data" data-exppanel="data" hidden>
+      <div class="exp-head">
+        <div><h2 class="mx-h2">Weekly export sales</h2>
+          <p class="mx-intro">Every week by marketing year, converted to million bushels. Estimated weeks are highlighted until USDA's full data replaces them.</p></div>
+        <div class="exp-actions">
+          <div class="exp-views" role="tablist" aria-label="Crop">
+            <button type="button" class="exp-view" role="tab" data-expcrop="corn" aria-selected="true">Corn</button>
+            <button type="button" class="exp-view" role="tab" data-expcrop="soybeans" aria-selected="false">Soybeans</button>
+            <button type="button" class="exp-view" role="tab" data-expcrop="wheat" aria-selected="false">Wheat</button>
+          </div>
+          <button type="button" class="exp-btn" id="exp-data-csv">Download CSV</button>
+        </div>
+      </div>
+      <div class="exp-sheet exp-tall" data-draw="exp-data" data-source="export_pack"></div>
+      <p class="exp-note">Showing the latest 78 weeks. <button type="button" class="exp-link" id="exp-showall">Show all weeks</button></p>
+    </div>
+  </div>
+  </section>
 </div>
 
 <script>
@@ -1278,6 +1572,8 @@ window.mxFmt = (v, f) => {
   if (f === 'pct0') return d3.format('.0f')(v) + '%';
   if (f === 'spct') return sgn + d3.format('.1f')(Math.abs(v)) + '%';
   if (f === 'int') return d3.format('d')(v);
+  if (f === 'n0') return d3.format(',.0f')(v);
+  if (f === 'n1') return d3.format(',.1f')(v);
   return String(v);
 };
 window.mxPhi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
@@ -1447,7 +1743,7 @@ dash.calc('grid', {
   document.querySelectorAll('#mx-prob-price').forEach((i) => { MX.probPrice = isFinite(parseFloat(i.value)) ? parseFloat(i.value) : null; i.addEventListener('input', () => { const v = parseFloat(i.value); MX.probPrice = isFinite(v) && v > 0 ? v : null; dash.draw('prob-out'); }); });
   // Tabs
   const showTab = (id, link) => {
-    if (!document.getElementById(id)) id = 'tab-forecast';
+    if (!document.getElementById(id)) id = 'tab-overview';
     document.querySelectorAll('.mx-tab').forEach((t) => { t.hidden = t.id !== id; });
     document.querySelectorAll('.mx-tab-btn').forEach((b) => { b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'); b.tabIndex = b.dataset.tab === id ? 0 : -1; });
     MX.tab = id;
@@ -1459,7 +1755,7 @@ dash.calc('grid', {
   const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
   if (/^view_/.test(h)) showTab('tab-data', false);
   else if (/^tab-/.test(h)) showTab(h, false);
-  else { const el = h && document.getElementById(h); const t = el && el.closest('.mx-tab'); showTab(t ? t.id : 'tab-forecast', false); }
+  else { const el = h && document.getElementById(h); const t = el && el.closest('.mx-tab'); showTab(t ? t.id : 'tab-overview', false); }
   // Default report month for the same-month chart: the latest report of the current season.
   dash.onData(() => {
     if (MX.month) return;
@@ -1480,7 +1776,7 @@ dash.calc('grid', {
   window.addEventListener('afterprint', () => {
     if (!MX.printing) return; MX.printing = false;
     while (openDetails.length) { const [d, was] = openDetails.pop(); d.open = was; }
-    if (window.mxShowTab) window.mxShowTab(MX.tabBeforePrint || 'tab-forecast', false);
+    if (window.mxShowTab) window.mxShowTab(MX.tabBeforePrint || 'tab-overview', false);
     dash.draw('grid-rows'); dash.draw('chart'); dash.draw('fan');
   });
 })();
@@ -3051,13 +3347,498 @@ ${legendParts.join('\n')}
 })();
 </script>
 
+<script>
+// Chart code from the AgriSource Export Sales Charts, unchanged except colors.
+const LOGO="data:image/png;base64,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";
+const C={ink:"#1f1f1f",muted:"#6b6b6b",grid:"#e2e2e2",axis:"#bdbdbd",blue:"#d8070e",hl:"#f2c230",hlEdge:"#8a6d00",bar:"#2a282a",prev:"#f0ad1e",pace:"#b5793e",need:"#c8322b"};
+const COMS={corn:{name:"Corn",conv:39.3679,start:8},soybeans:{name:"Soybeans",conv:36.7437,start:8},wheat:{name:"Wheat",conv:36.7437,start:5}};
+const ORDER=["corn","soybeans","wheat"];
+const MEAS={commit:"Total commitments",exports:"Accumulated exports",net:"Weekly net sales",ship:"Weekly exports"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isNum=v=>v!=null&&v!==""&&isFinite(v);
+const fmt=(v,d=0)=>!isNum(v)?"":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+function slug(s){return (s||"chart").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"chart"}
+const D=s=>new Date(s+"T12:00:00Z");
+const iso=d=>d.toISOString().slice(0,10);
+const md=s=>{const d=D(s);return (d.getUTCMonth()+1)+"/"+d.getUTCDate()+"/"+String(d.getUTCFullYear()).slice(2)};
+const longDate=s=>D(s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const FONT='font-family="Helvetica Neue,Helvetica,Arial,sans-serif"';
+function niceTicks(lo,hi,n=6){if(!isFinite(lo)||!isFinite(hi)){lo=0;hi=1}if(lo===hi){lo-=1;hi+=1}
+  const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(m=>m*p).find(s=>s>=raw);
+  return {min:Math.floor(lo/step)*step,max:Math.ceil(hi/step)*step,step}}
+function over(t,c){if(isNum(c.yMin))t.min=+c.yMin;if(isNum(c.yMax))t.max=+c.yMax;if(+c.yStep>0)t.step=+c.yStep;if(t.max<=t.min)t.max=t.min+t.step;return t}
+function head(W,c,legendItems){
+  let s=`<rect width="${W}" height="620" fill="#fff"/><image href="${LOGO}" x="${W-178}" y="14" width="160" height="68"/>`;
+  s+=`<text x="${W/2}" y="38" text-anchor="middle" font-size="16" font-weight="700" letter-spacing="1.5" fill="${C.blue}">AGRISOURCE</text>`;
+  s+=`<text x="${W/2}" y="70" text-anchor="middle" font-size="${String(c.title).length>54?19:23}" font-weight="700" fill="${C.ink}">${esc(c.title)}</text>`;
+  if(c.subtitle)s+=`<text x="${W/2}" y="94" text-anchor="middle" font-size="14" fill="${C.muted}">${esc(c.subtitle)}</text>`;
+  s+=`<line x1="12" x2="${W-12}" y1="110" y2="110" stroke="#e4e4e4"/>`;
+  let y=132;
+  if(legendItems&&legendItems.length){
+    const iw=legendItems.length>8?82:Math.max(...legendItems.map(i=>String(i.name).length))*7.4+34;
+    const per=Math.max(1,Math.floor((W-120)/iw)),nrows=Math.ceil(legendItems.length/per);
+    legendItems.forEach((it,k)=>{const r=Math.floor(k/per),inRow=Math.min(per,legendItems.length-r*per),x0=W/2-inRow*iw/2+(k%per)*iw,yy=y+r*18;
+      s+=it.mark==="bar"?`<rect x="${x0}" y="${yy-10}" width="14" height="12" rx="2" fill="${it.color}"/>`:`<line x1="${x0}" x2="${x0+18}" y1="${yy-4}" y2="${yy-4}" stroke="${it.color}" stroke-width="${it.bold?4:2.5}"${it.dash?' stroke-dasharray="5 3"':""}/>${it.bold?`<circle cx="${x0+9}" cy="${yy-4}" r="3.5" fill="${it.color}"/>`:""}`;
+      s+=`<text x="${x0+24}" y="${yy}" font-size="12.5" font-weight="${it.bold?700:400}" fill="${C.ink}">${esc(it.name)}</text>`});
+    y+=nrows*18;
+  }
+  return {s,top:y+10};
+}
+function yAxis(s,L,R,yt,y,f,right,yTitle,T,B,W){
+  for(let v=yt.min;v<=yt.max+1e-9;v+=yt.step){const yy=y(v);
+    if(!right)s.push(`<line x1="${L}" x2="${R}" y1="${yy}" y2="${yy}" stroke="${C.grid}"/>`);
+    s.push(`<text x="${right?R+10:L-10}" y="${yy+4}" text-anchor="${right?"start":"end"}" font-size="12.5" fill="${C.muted}">${fmt(v,f)}</text>`)}
+  if(yTitle)s.push(right?`<text transform="translate(${W-18} ${(T+B)/2}) rotate(90)" text-anchor="middle" font-size="13" fill="${C.muted}">${esc(yTitle)}</text>`:`<text transform="translate(24 ${(T+B)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="${C.muted}">${esc(yTitle)}</text>`);
+}
+const lbl=(x,y,t,col)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${col}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(t)}</text>`;
+function tableText(t,sep){const q=v=>sep===","&&/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;
+  return [t.head.map(h=>q(String(h))).join(sep),...t.body.map(r=>r.map(v=>q(v==null?"":typeof v==="number"?String(+v.toFixed(4)):String(v))).join(sep))].join("\n")}
+let _logoImg=null;
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("chart image didn't load"));i.src=src})}
+// Safari blocks reading a canvas after drawing an SVG that embeds another image, so the logo is drawn onto the canvas separately
+async function chartCanvas(c,w=2000){
+  const h=Math.round(w*0.62),k=w/1000;
+  const svg=chartSVG(c).replace(/<image [^>]*\/>/,"").replace('<svg xmlns="http://www.w3.org/2000/svg" ','<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" ');
+  const img=await loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const g=cv.getContext("2d");if(!g)throw new Error("canvas unavailable");
+  g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+  try{_logoImg??=await loadImg(LOGO);g.drawImage(_logoImg,822*k,14*k,160*k,68*k)}catch{}
+  return cv;
+}
+let insp=null;
+function inspHTML(){if(!insp?.commodities)return "";const I=insp.commodities,cs=ORDER.filter(c=>I[c]),mb=(c,t)=>isNum(t)?t*COMS[c].conv/1e6:null,pc=(a,b)=>isNum(a)&&isNum(b)&&b?((a/b-1)*100>=0?"+":"")+fmt((a/b-1)*100,0)+"%":"—";
+  return `<div class="sheet"><div class="sheet-h"><b>Export inspections: week ending ${esc(longDate(insp.weekEnding))}</b><span class="hint">USDA AMS, released ${esc(insp.released?longDate(insp.released):"")} · million bushels · an early read on shipments ahead of Thursday's export sales</span></div><table><thead><tr><th>Million bushels</th>${cs.map(c=>`<th>${esc(COMS[c].name)}</th>`).join("")}</tr></thead><tbody>${[["Inspected this week",c=>fmt(mb(c,I[c].week),1)],["Previous week",c=>fmt(mb(c,I[c].prevWeek),1)],["Same week last year",c=>fmt(mb(c,I[c].yearAgo),1)],["Marketing year to date",c=>"<b>"+fmt(mb(c,I[c].mytd))+"</b>"],["Last year to date",c=>fmt(mb(c,I[c].prevMytd))],["Change vs last year",c=>pc(I[c].mytd,I[c].prevMytd)]].map(([l,f])=>`<tr><td>${l}</td>${cs.map(c=>`<td>${f(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+let db=null,user=null,downloads=null,canWrite=true,series={},usda=null,charts={},view="charts",selected=null,editing=null,editingUsda=null,dataCom="corn",showAll=false,names={},confirmDelete=false;
+
+/* ---------- data model ---------- */
+// row: [weekEnding, myWeek, myStartYear, mycoFlag, weeklyExports, accumulatedExports, netSales, outstandingSales, nextMYOutstanding, nextMYNetSales] in metric tons
+const MYL=P=>P+"/"+String((P+1)%100).padStart(2,"0");
+const _cache=new Map();
+function com(c){
+  const s=series[c];if(!s)return null;if(_cache.get(c)?.src===s)return _cache.get(c).v;
+  const conv=COMS[c].conv,mbu=t=>t*conv/1e6,by={};
+  (s.rows||[]).forEach(r=>{const P=+r[2];(by[P]??={})[r[1]]={d:r[0],w:r[1],P,ship:mbu(r[4]),exports:mbu(r[5]),net:mbu(r[6]),out:mbu(r[7]),commit:mbu(r[5]+r[7]),nyOut:mbu(r[8]),est:r[10]===1}});
+  const cur=Math.max(...Object.keys(by).map(Number)),weeksCur=Object.keys(by[cur]).map(Number),last=Math.max(...weeksCur),lastRow=by[cur][last];
+  const v={by,cur,last,lastRow,conv};_cache.set(c,{src:s,v});return v;
+}
+function usdaFor(c,P){const u=usda?.[c];if(!u)return null;if(u.proj&&+u.proj.my===P)return u.proj.mbu;return u.finals?.[String(P)]??null}
+function weeksInMY(c,P){const o=com(c)?.by[P];if(!o)return 52;const m=Math.max(...Object.keys(o).map(Number));return m>=52?m:52}
+function weekDates(c){ // week number -> week-ending date for the current MY (future weeks projected)
+  const k=com(c);const o=k.by[k.cur];const out={};const n=Math.max(52,weeksInMY(c,k.cur-1));
+  for(let w=1;w<=n;w++){if(o[w])out[w]=o[w].d;else{const a=o[k.last];out[w]=iso(new Date(D(a.d).getTime()+(w-k.last)*7*864e5))}}
+  return {dates:out,n};
+}
+function paceShare(c,meas,w,yrs=5){const k=com(c);const a=[];for(let P=k.cur-yrs;P<k.cur;P++){const r=k.by[P]?.[w],f=usdaFor(c,P);if(r&&f)a.push(r[meas]/f)}return a.length?a.reduce((s,x)=>s+x,0)/a.length:null}
+function progressData(c,meas){
+  const k=com(c),{dates,n}=weekDates(c),proj=usdaFor(c,k.cur),out=[];
+  const iy=meas==="exports"?insp?.commodities?.[c]?.mytd:null;
+  for(let w=1;w<=n;w++){const r=k.by[k.cur][w],p=k.by[k.cur-1]?.[w],sh=paceShare(c,meas,w);let ins=null;
+    if(!r&&isNum(iy)&&dates[w]===insp.weekEnding)ins=iy*k.conv/1e6;
+    out.push({w,d:dates[w],cur:r?r[meas]:null,prev:p?p[meas]:null,pace:sh!=null&&proj?sh*proj:null,est:r?.est,ins})}
+  return {rows:out,proj,k};
+}
+function weeklyData(c,meas){ // meas net | ship
+  const k=com(c),{dates,n}=weekDates(c),proj=usdaFor(c,k.cur),tot=meas==="net"?k.lastRow.commit:k.lastRow.exports,left=n-k.last,need=proj&&left>0?(proj-tot)/left:null,out=[];
+  const im=meas==="ship"?inspMap(c):{};
+  for(let w=1;w<=n;w++){const r=k.by[k.cur][w],p=k.by[k.cur-1]?.[w],iv=im[dates[w]];out.push({w,d:dates[w],cur:r?r[meas]:null,prev:p?p[meas]:null,need:w>k.last?need:null,est:r?.est,ins:isNum(iv)?iv*k.conv/1e6:null})}
+  return {rows:out,proj,need,k};
+}
+function inspMap(c){const i={corn:1,soybeans:2,wheat:3}[c],m={};(insp?.history||[]).forEach(r=>{if(isNum(r[i]))m[r[0]]=r[i]});return m}
+function pctData(c){
+  const k=com(c),{dates,n}=weekDates(c),out=[];
+  for(let w=1;w<=n;w++){const r=k.by[k.cur][w],p=k.by[k.cur-1]?.[w],pf=usdaFor(c,k.cur-1),cf=usdaFor(c,k.cur);
+    const a=[];for(let P=k.cur-5;P<k.cur;P++){const x=k.by[P]?.[w],f=usdaFor(c,P);if(x&&f)a.push(x.commit/f)}
+    out.push({w,d:dates[w],cur:r&&cf?r.commit/cf*100:null,prev:p&&pf?p.commit/pf*100:null,avg:a.length?a.reduce((s,x)=>s+x,0)/a.length*100:null})}
+  return {rows:out,k};
+}
+
+/* ---------- charts ---------- */
+function weekAxis(out,rows,x,B,band){ // StoneX-style: week-of-month numbers, then month names
+  let curM=null,startX=null;const months=[];
+  rows.forEach((r,i)=>{const d=D(r.d),m=d.getUTCMonth(),wk=Math.ceil(d.getUTCDate()/7);
+    out.push(`<text x="${x(i).toFixed(1)}" y="${B+15}" text-anchor="middle" font-size="${band<12?8.5:10.5}" fill="${C.muted}">${wk}</text>`);
+    if(m!==curM){if(curM!=null)months.push([curM,startX,x(i)-band/2]);curM=m;startX=x(i)-band/2}});
+  months.push([curM,startX,x(rows.length-1)+band/2]);
+  months.forEach(([m,a,b])=>out.push(`<line x1="${a}" x2="${a}" y1="${B}" y2="${B+42}" stroke="#d0d0d0"/><text x="${(a+b)/2}" y="${B+34}" text-anchor="middle" font-size="12.5" fill="${C.ink}">${MONTHS[m]}</text>`));
+}
+function frame(c,items,yt,fmtD,T,B,L,R,W,H){
+  const out=[];const h=head(W,c,items);out.push(h.s);return {out,T:h.top};
+}
+function progressSVG(c){
+  const W=1000,H=620,{rows,proj,k}=progressData(c.commodity,c.measure);
+  const items=[{name:MYL(k.cur),color:C.bar,mark:"bar"},{name:MYL(k.cur-1),color:C.prev,dash:true},{name:`Seasonal pace to meet USDA estimate${proj?` (${fmt(proj)})`:""}`,color:C.pace,dash:true}];
+  if(rows.some(r=>isNum(r.ins)))items.push({name:"Export inspections, marketing year to date (USDA AMS, preliminary)",color:C.hl,mark:"bar"});
+  const h=head(W,c,items),T=h.top,B=470,L=80,R=968,out=[h.s];
+  const vals=rows.flatMap(r=>[r.cur,r.prev,r.pace,r.ins]).filter(isNum);
+  const yt=over(niceTicks(0,Math.max(...vals,proj||0)),c),y=v=>B-(B-T)*(Math.min(Math.max(v,yt.min),yt.max)-yt.min)/((yt.max-yt.min)||1);
+  const ax=[];yAxis(ax,L,R,yt,y,0,false,c.yTitle||"Million bushels",T,B,W);out.push(ax.join(""),`<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="${C.axis}"/><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="${C.axis}"/>`);
+  const n=rows.length,band=(R-L)/n,x=i=>L+band*(i+.5);weekAxis(out,rows,x,B,band);
+  rows.forEach((r,i)=>{if(!isNum(r.cur))return;out.push(`<rect x="${(x(i)-band*.36).toFixed(1)}" y="${y(r.cur).toFixed(1)}" width="${(band*.72).toFixed(1)}" height="${(B-y(r.cur)).toFixed(1)}" fill="${C.bar}" opacity="${r.est?.55:1}"/>`)});
+  rows.forEach((r,i)=>{if(!isNum(r.ins))return;out.push(`<rect x="${(x(i)-band*.36).toFixed(1)}" y="${y(r.ins).toFixed(1)}" width="${(band*.72).toFixed(1)}" height="${(B-y(r.ins)).toFixed(1)}" fill="${C.hl}" stroke="${C.hlEdge}" stroke-width="1"/>`)});
+  const line=(key,col)=>{const pts=rows.map((r,i)=>isNum(r[key])?x(i).toFixed(1)+","+y(r[key]).toFixed(1):null).filter(Boolean);return `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="8 5" stroke-linecap="round"/>`};
+  out.push(line("prev",C.prev),line("pace",C.pace));
+  const ii=rows.findLastIndex(r=>isNum(r.ins));if(ii>=0)out.push(lbl(x(ii)+4,y(rows[ii].ins)-10,fmt(rows[ii].ins),C.hlEdge));
+  const li=rows.findLastIndex(r=>isNum(r.cur)),lr=rows[li];
+  if(lr){out.push(lbl(x(li),y(lr.cur)-10,fmt(lr.cur),C.bar));const pc=lr.pace?(lr.cur/lr.pace-1)*100:null,py=lr.prev?(lr.cur/lr.prev-1)*100:null;
+    out.push(`<rect x="${L+14}" y="${T+6}" width="300" height="62" rx="6" fill="#fff" stroke="#ddd"/><text x="${L+26}" y="${T+28}" font-size="13" font-weight="700" fill="${C.ink}">Week ${lr.w}: ${fmt(lr.cur)} million bu</text><text x="${L+26}" y="${T+48}" font-size="12" fill="${C.muted}">${py!=null?`${py>=0?"+":""}${fmt(py,0)}% vs last year`:""}${pc!=null?` · ${pc>=0?"+":""}${fmt(pc,0)}% vs pace`:""}</text><text x="${L+26}" y="${T+62}" font-size="11" fill="${C.muted}">${proj?`${fmt(lr.cur/proj*100,0)}% of USDA ${fmt(proj)}`:""}</text>`)}
+  return wrap(c,out);
+}
+function weeklySVG(c){
+  const W=1000,H=620,{rows,proj,need,k}=weeklyData(c.commodity,c.measure);
+  const items=[{name:`${MYL(k.cur)} ${c.measure==="net"?"net sales":"exports"}`,color:C.bar,mark:"bar"},{name:`${MYL(k.cur-1)}`,color:C.prev,dash:true},{name:`Needed per week to reach USDA${need!=null?` (${fmt(need,1)})`:""}`,color:C.need,dash:true}];
+  if(rows.some(r=>isNum(r.ins)))items.push({name:"Export inspections (USDA AMS, preliminary)",color:C.hl,mark:"bar"});
+  const h=head(W,c,items),T=h.top,B=470,L=80,R=968,out=[h.s];
+  const vals=rows.flatMap(r=>[r.cur,r.prev,r.need,r.ins]).filter(isNum);
+  const yt=over(niceTicks(Math.min(0,...vals),Math.max(...vals)),c),y=v=>B-(B-T)*(Math.min(Math.max(v,yt.min),yt.max)-yt.min)/((yt.max-yt.min)||1);
+  const ax=[];yAxis(ax,L,R,yt,y,0,false,c.yTitle||"Million bushels",T,B,W);out.push(ax.join(""),`<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="${C.axis}"/><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="${C.axis}"/>`);
+  if(yt.min<0)out.push(`<line x1="${L}" x2="${R}" y1="${y(0)}" y2="${y(0)}" stroke="#777"/>`);
+  const n=rows.length,band=(R-L)/n,x=i=>L+band*(i+.5);weekAxis(out,rows,x,B,band);
+  rows.forEach((r,i)=>{if(!isNum(r.cur))return;const top=y(Math.max(0,r.cur)),bot=y(Math.min(0,r.cur));out.push(`<rect x="${(x(i)-band*.36).toFixed(1)}" y="${top.toFixed(1)}" width="${(band*.72).toFixed(1)}" height="${Math.max(.5,bot-top).toFixed(1)}" fill="${C.bar}" opacity="${r.est?.55:1}"/>`)});
+  const line=(key,col,w=2.4)=>{const pts=rows.map((r,i)=>isNum(r[key])?x(i).toFixed(1)+","+y(r[key]).toFixed(1):null).filter(Boolean);return pts.length?`<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="7 5"/>`:""};
+  out.push(line("prev",C.prev),line("need",C.need,3));
+  rows.forEach((r,i)=>{if(!isNum(r.ins))return;const yy=y(Math.max(0,r.ins));if(!isNum(r.cur))out.push(`<rect x="${(x(i)-band*.36).toFixed(1)}" y="${yy.toFixed(1)}" width="${(band*.72).toFixed(1)}" height="${Math.max(.5,y(0)-yy).toFixed(1)}" fill="${C.hl}" stroke="${C.hlEdge}" stroke-width="1"/>`);else out.push(`<path d="M${x(i).toFixed(1)} ${(yy-6).toFixed(1)}l6 6-6 6-6-6z" fill="${C.hl}" stroke="${C.hlEdge}"/>`)});
+  const ii=rows.findLastIndex(r=>isNum(r.ins));if(ii>=0&&!isNum(rows[ii].cur))out.push(lbl(x(ii),y(Math.max(0,rows[ii].ins))-10,fmt(rows[ii].ins,1),C.hlEdge));
+  const li=rows.findLastIndex(r=>isNum(r.cur));if(li>=0)out.push(lbl(x(li),y(Math.max(0,rows[li].cur))-10,fmt(rows[li].cur,1),C.bar));
+  return wrap(c,out);
+}
+function pctSVG(c){
+  const W=1000,H=620,{rows,k}=pctData(c.commodity);
+  const items=[{name:`${MYL(k.cur)} (vs USDA projection)`,color:C.bar},{name:`${MYL(k.cur-1)} (vs USDA final)`,color:C.prev,dash:true},{name:"5-year average",color:C.pace,dash:true}];
+  const h=head(W,c,items),T=h.top,B=470,L=80,R=968,out=[h.s];
+  const yt=over({min:0,max:110,step:10},c),y=v=>B-(B-T)*(Math.min(Math.max(v,yt.min),yt.max)-yt.min)/((yt.max-yt.min)||1);
+  for(let v=yt.min;v<=yt.max+1e-9;v+=yt.step)out.push(`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===100?"#999":C.grid}"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="12.5" fill="${C.muted}">${v}%</text>`);
+  out.push(`<text transform="translate(24 ${(T+B)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="${C.muted}">${esc(c.yTitle||"Commitments as % of USDA exports")}</text>`,`<line x1="${L}" x2="${L}" y1="${T}" y2="${B}" stroke="${C.axis}"/><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="${C.axis}"/>`);
+  const n=rows.length,band=(R-L)/n,x=i=>L+band*(i+.5);weekAxis(out,rows,x,B,band);
+  const line=(key,col,dash,w)=>{const pts=rows.map((r,i)=>isNum(r[key])?x(i).toFixed(1)+","+y(r[key]).toFixed(1):null).filter(Boolean);return `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="8 5"`:""}/>`};
+  out.push(line("prev",C.prev,true,2.6),line("avg",C.pace,true,2.6),line("cur",C.bar,false,3.6));
+  const li=rows.findLastIndex(r=>isNum(r.cur));if(li>=0){const r=rows[li];out.push(`<circle cx="${x(li)}" cy="${y(r.cur)}" r="5" fill="${C.bar}"/>`,lbl(x(li)+30,y(r.cur)-10,fmt(r.cur,0)+"% (avg "+fmt(r.avg,0)+"%)",C.bar))}
+  return wrap(c,out);
+}
+function wrap(c,out){const W=1000,H=620;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${FONT} role="img" aria-label="${esc(c.title)}">`+out.join("")+foot2(c)+"</svg>"}
+function foot2(c){const k=com(c.commodity);const lw=k?.lastRow?.d;const est=k?.lastRow?.est;
+  return `<text x="16" y="606" font-size="12" fill="${C.muted}">${lw?`Week ending ${esc(longDate(lw))}${est?" (estimated from weekly highlights)":""}${(c.measure==="ship"||c.measure==="exports")&&insp?.weekEnding?` · inspections through ${esc(longDate(insp.weekEnding))}`:""}`:""}${usda?.[c.commodity]?.proj?.report?` · USDA estimate: ${esc(usda[c.commodity].proj.report)} WASDE`:""}</text><text x="984" y="606" text-anchor="end" font-size="13" fill="${C.muted}">Source: USDA FAS Export Sales; USDA WASDE</text>`}
+const chartSVG=c=>!com(c.commodity)?`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620"><rect width="1000" height="620" fill="#fff"/><text x="500" y="310" text-anchor="middle" font-family="Arial" fill="#888">Loading…</text></svg>`:c.kind==="weekly"?weeklySVG(c):c.kind==="pct"?pctSVG(c):progressSVG(c);
+function chartTable(c){
+  if(c.kind==="pct"){const {rows,k}=pctData(c.commodity);return {head:["Week","Week ending",MYL(k.cur)+" %",MYL(k.cur-1)+" %","5-yr avg %"],body:rows.map(r=>[r.w,r.d,r.cur,r.prev,r.avg]),fmts:[1,1,1]}}
+  const D2=c.kind==="weekly"?weeklyData(c.commodity,c.measure):progressData(c.commodity,c.measure),k=D2.k;
+  const t={head:["Week","Week ending",MYL(k.cur)+" (mil bu)",MYL(k.cur-1)+" (mil bu)",c.kind==="weekly"?"Needed per week (mil bu)":"Pace to USDA (mil bu)"],body:D2.rows.map(r=>[r.w,r.d,r.cur,r.prev,c.kind==="weekly"?r.need:r.pace]),fmts:[1,1,1]};
+  if(c.kind==="weekly"&&c.measure==="ship"){t.head.push("Export inspections (mil bu)");t.body.forEach((row,i)=>row.push(D2.rows[i].ins));t.fmts.push(1)}
+  if(c.kind==="progress"&&c.measure==="exports"){t.head.push("Inspections year to date (mil bu)");t.body.forEach((row,i)=>row.push(D2.rows[i].ins));t.fmts.push(1)}
+  return t;
+}
+
+
+function summaryRows(){return ORDER.filter(c=>com(c)).map(c=>{const k=com(c),r=k.lastRow,p=k.by[k.cur-1]?.[k.last],proj=usdaFor(c,k.cur),sh=paceShare(c,"commit",k.last),{n}=weekDates(c),left=n-k.last;
+  return {c,name:COMS[c].name,my:MYL(k.cur),w:k.last,d:r.d,est:r.est,net:r.net,ship:r.ship,commit:r.commit,exports:r.exports,out:r.out,prevCommit:p?.commit,proj,pct:proj?r.commit/proj*100:null,avgPct:sh!=null?sh*100:null,pace:sh!=null&&proj?sh*proj:null,needNet:proj&&left>0?(proj-r.commit)/left:null,needShip:proj&&left>0?(proj-r.exports)/left:null,nyOut:r.nyOut}})}
+function sumTable(){const S=summaryRows();return {head:["Commodity","Marketing year","Week","Week ending","Net sales","Exports","Accumulated exports","Outstanding sales","Total commitments","Last year same week","Seasonal pace to USDA","USDA estimate","Commitments % of USDA","5-yr avg %","Net sales needed per week"],body:S.map(s=>[s.name,s.my,s.w,s.d,s.net,s.ship,s.exports,s.out,s.commit,s.prevCommit,s.pace,s.proj,s.pct,s.avgPct,s.needNet])}}
+
+/* ---------- AgriSource Export Sales inside the dashboard ---------- */
+// Data: dataset export_pack (series + chart settings copied from the AgriSource Export Sales Charts)
+// and export_edits (chart and USDA changes editors saved for everyone).
+const EX = window.EXS = window.EXS || { selected: null, editing: null, editingUsda: false, dataCom: 'corn', showAll: false, view: 'charts' };
+let _pack = null, _edits = null;
+const EDIT_KEYS = ['title', 'subtitle', 'yTitle', 'yMin', 'yMax', 'yStep'];
+function exSync() {
+  const P = dash.data('export_pack'), E = dash.data('export_edits');
+  if (P.status !== 'ok' || !P.data || !P.data.series) return false;
+  const ed = E.status === 'ok' && Array.isArray(E.data) ? E.data : [];
+  if (P.data === _pack && ed === _edits) return true;
+  _pack = P.data; _edits = ed;
+  const byId = {}; ed.forEach((r) => { byId[r.id] = r; });
+  series = { corn: P.data.series.corn, soybeans: P.data.series.soybeans, wheat: P.data.series.wheat };
+  insp = P.data.series.inspections || null;
+  usda = JSON.parse(JSON.stringify(P.data.series.usda || {}));
+  const u = byId.usda;
+  if (u) ORDER.forEach((c) => { if (usda[c] && usda[c].proj) { if (isNum(u[c])) usda[c].proj.mbu = +u[c]; if (u.report) usda[c].proj.report = u.report; } });
+  charts = {};
+  Object.entries(P.data.charts || {}).forEach(([id, c]) => {
+    const o = { id, ...c }, e = byId[id];
+    if (e) EDIT_KEYS.forEach((k) => { if (e[k] !== undefined) o[k] = e[k]; });
+    charts[id] = o;
+  });
+  _cache.clear();
+  if (!EX.selected || !charts[EX.selected]) EX.selected = (ordered()[0] || {}).id || null;
+  return true;
+}
+function ordered() { return Object.values(charts).sort((a, b) => ORDER.indexOf(a.commodity) - ORDER.indexOf(b.commodity) || (a.order ?? 99) - (b.order ?? 99) || a.title.localeCompare(b.title)); }
+const curChart = () => EX.editing || charts[EX.selected];
+const notReady = (el) => { const P = dash.data('export_pack'); el.textContent = P.status === 'error' ? 'Export sales could not be loaded.' : '—'; };
+
+// ---- shared with the Overview: one row per crop ----
+dash.calc('export_summary', {
+  inputs: ['export_pack', 'export_edits'],
+  title: 'Export sales this week, by crop',
+  description: 'Latest week of the current marketing year, million bushels. Commitments = accumulated exports + outstanding sales. % of USDA = commitments / USDA export estimate (as edited in the Export sales tab, if changed). 5-yr average = mean share of the final USDA exports committed by the same week in the previous 5 years.',
+  fn: (pack, edits) => {
+    void pack; void edits;
+    if (!exSync()) return [];
+    return summaryRows().map((s) => ({
+      crop: s.name, my: s.my, week: s.w, week_ending: s.d, week_label: longDate(s.d),
+      net: s.net === null ? null : +(+s.net).toFixed(1), commit: Math.round(s.commit), yoy_pct: s.prevCommit ? +((s.commit / s.prevCommit - 1) * 100).toFixed(1) : null,
+      usda: s.proj, pct_usda: s.pct === null ? null : +s.pct.toFixed(1), avg_pct: s.avgPct === null ? null : +s.avgPct.toFixed(1),
+      need_net: s.needNet === null ? null : +s.needNet.toFixed(1)
+    }));
+  }
+});
+
+// ---- drawings ----
+dash.draw('exp-list', (el) => {
+  if (!exSync()) return notReady(el);
+  const g = {}; ordered().forEach((c) => (g[c.commodity] = g[c.commodity] || []).push(c));
+  el.innerHTML = ORDER.filter((k) => g[k]).map((k) => `<div class="exp-group">${esc(COMS[k].name)} · ${g[k].length}</div>` +
+    g[k].map((c) => `<button type="button" class="exp-item${c.id === EX.selected ? ' on' : ''}" data-id="${esc(c.id)}">${esc(c.title)}</button>`).join('')).join('');
+  el.onclick = (e) => {
+    const b = e.target.closest('.exp-item'); if (!b) return;
+    if (EX.editing) { exMsg('editfirst'); return; }
+    EX.selected = b.dataset.id;
+    ['exp-list', 'exp-head', 'exp-chart', 'exp-chart-table'].forEach((n) => dash.draw(n));
+    const m = document.querySelector('.exp-main'); if (m && m.getBoundingClientRect().top < 0) m.scrollIntoView({ block: 'start' });
+  };
+});
+
+dash.draw('exp-latest', (el) => {
+  if (!exSync()) return notReady(el);
+  const S = summaryRows(); if (!S.length) { el.textContent = '—'; return; }
+  el.innerHTML = `<div class="exp-group">Week ending ${esc(longDate(S[0].d))}</div>` + S.map((s) => `<div class="exp-kpi"><span>${esc(s.name)} net sales</span><b>${fmt(s.net, 1)}</b><em>mil bu · commitments ${fmt(s.commit)}${s.prevCommit ? ' (' + ((s.commit / s.prevCommit - 1) * 100 >= 0 ? '+' : '') + fmt((s.commit / s.prevCommit - 1) * 100, 0) + '% y/y)' : ''}</em></div>`).join('') +
+    (insp && insp.commodities ? `<div class="exp-group">Inspections, week ending ${esc(longDate(insp.weekEnding))}</div>` + ORDER.filter((c) => insp.commodities[c]).map((c) => `<div class="exp-kpi"><span>${esc(COMS[c].name)} inspected</span><b>${fmt(insp.commodities[c].week * COMS[c].conv / 1e6, 1)}</b><em>mil bu · ${fmt(insp.commodities[c].mytd * COMS[c].conv / 1e6)} year to date</em></div>`).join('') : '');
+});
+
+dash.draw('exp-head', (el) => {
+  if (!exSync()) return notReady(el);
+  const c = curChart(); if (!c) { el.textContent = '—'; return; }
+  const s = series[c.commodity];
+  el.innerHTML = `<h2 class="exp-title">${esc(EX.editing ? 'Editing: ' + (charts[c.id] || c).title : c.title)}</h2><div class="exp-meta">${esc(COMS[c.commodity].name)} · ${esc(MEAS[c.measure] || 'Share of USDA')} · data updated ${_pack.exportedAt ? esc(new Date(_pack.exportedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '—'}</div>`;
+  void s;
+});
+
+dash.draw('exp-chart', (el) => {
+  if (!exSync()) return notReady(el);
+  const c = curChart(); if (!c) { el.textContent = '—'; return; }
+  el.innerHTML = chartSVG(c);
+});
+
+dash.draw('exp-chart-table', (el) => {
+  if (!exSync()) return notReady(el);
+  const c = curChart(); if (!c || !com(c.commodity)) { el.textContent = '—'; return; }
+  const t = chartTable(c);
+  el.innerHTML = `<table class="exp-table"><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.body.map((r) => `<tr>${r.map((v, i) => `<td>${v == null ? '—' : i === 0 ? v : i === 1 ? esc(longDate(v)) : esc(fmt(v, t.fmts[i - 2] ?? 0))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+});
+
+dash.draw('exp-week', (el) => {
+  if (!exSync()) return notReady(el);
+  const S = summaryRows(); if (!S.length) { el.textContent = '—'; return; }
+  const pc = (a, b) => isNum(a) && isNum(b) && b ? ((a / b - 1) * 100 >= 0 ? '+' : '') + fmt((a / b - 1) * 100, 0) + '%' : '—';
+  el.innerHTML = `<p class="exp-meta">Week ending ${esc(longDate(S[0].d))} · USDA estimates from the ${esc(usda?.corn?.proj?.report || 'latest')} WASDE.${S.some((s) => s.est) ? ' Some figures are estimated from the weekly highlights and will be replaced by the full data.' : ''}</p>
+  <div class="exp-kpis">${S.map((s) => `<div class="exp-kcard"><span>${esc(s.name)} ${esc(s.my)} · week ${s.w}</span><b>${fmt(s.commit)}</b><em>mil bu committed · ${fmt(s.pct, 0)}% of USDA (5-yr avg ${fmt(s.avgPct, 0)}%)</em></div>`).join('')}</div>
+  ${inspHTML()}
+  <div class="exp-sheet"><table class="exp-table exp-wide"><thead><tr><th>Million bushels</th>${S.map((s) => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
+  ${[['Marketing year / week', (s) => esc(s.my) + ' · wk ' + s.w], ['Net sales this week', (s) => fmt(s.net, 1)], ['Exports this week', (s) => fmt(s.ship, 1)], ['Accumulated exports', (s) => fmt(s.exports)], ['Outstanding sales', (s) => fmt(s.out)], ['Total commitments', (s) => '<b>' + fmt(s.commit) + '</b>'], ['Last year, same week', (s) => fmt(s.prevCommit)], ['Change vs last year', (s) => pc(s.commit, s.prevCommit)], ['Seasonal pace to USDA', (s) => fmt(s.pace)], ['Ahead/behind pace', (s) => pc(s.commit, s.pace)], ['USDA export estimate', (s) => fmt(s.proj)], ['Commitments % of USDA', (s) => fmt(s.pct, 0) + '%'], ['5-year average % at this week', (s) => fmt(s.avgPct, 0) + '%'], ['Net sales needed per week', (s) => fmt(s.needNet, 1)], ['Exports needed per week', (s) => fmt(s.needShip, 1)], ['Next-year outstanding sales', (s) => fmt(s.nyOut, 1)]].map(([l, f]) => `<tr><td>${l}</td>${S.map((s) => `<td>${f(s)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table><p class="exp-note">Total commitments = accumulated exports + outstanding sales for the current marketing year (corn and soybeans Sep–Aug, wheat Jun–May; wheat is all classes, excluding products). Seasonal pace = USDA's current export estimate × the average share of each year's final USDA exports that had been committed by this week in the previous 5 years. Bushels: corn 39.3679 per metric ton; soybeans and wheat 36.7437.</p></div>`;
+});
+
+dash.draw('exp-data', (el) => {
+  if (!exSync()) return notReady(el);
+  const k = com(EX.dataCom); if (!k) { el.textContent = '—'; return; }
+  const rows = []; Object.keys(k.by).map(Number).sort((a, b) => b - a).forEach((P) => Object.keys(k.by[P]).map(Number).sort((a, b) => b - a).forEach((w) => rows.push(k.by[P][w])));
+  const list = EX.showAll ? rows : rows.slice(0, 78);
+  el.innerHTML = `<table class="exp-table"><thead><tr><th>Week ending</th><th>MY</th><th>Week</th><th>Net sales</th><th>Exports</th><th>Accumulated exports</th><th>Outstanding sales</th><th>Total commitments</th><th>Next-MY outstanding</th></tr></thead><tbody>${list.map((r) => `<tr${r.est ? ' class="exp-est"' : ''}><td>${esc(longDate(r.d))}${r.est ? ' <span class="exp-pill">est.</span>' : ''}</td><td>${MYL(r.P)}</td><td>${r.w}</td><td>${fmt(r.net, 1)}</td><td>${fmt(r.ship, 1)}</td><td>${fmt(r.exports, 1)}</td><td>${fmt(r.out, 1)}</td><td>${fmt(r.commit, 1)}</td><td>${fmt(r.nyOut, 1)}</td></tr>`).join('')}</tbody></table>`;
+});
+
+// ---- messages, downloads, clipboard ----
+function exMsg(name) {
+  document.querySelectorAll('[data-expmsg]').forEach((p) => { p.hidden = p.dataset.expmsg !== name; });
+  clearTimeout(exMsg.t); if (name) exMsg.t = setTimeout(() => document.querySelectorAll('[data-expmsg]').forEach((p) => { if (p.dataset.expmsg === name && !/^no(save|usda)$/.test(name)) p.hidden = true; }), 4000);
+}
+let _dl = null;
+async function exSave(filename, data) {
+  try {
+    _dl = _dl || await claude.use('downloads');
+    await _dl.save({ filename, data });
+    return true;
+  } catch (e) { if (!e || e.code !== 'declined') exMsg('nodl'); return false; }
+}
+async function exCopy(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); exMsg(okMsg); } catch { exMsg('noclip'); }
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Canvas of one chart, logo drawn separately (Safari blocks reading a canvas after an SVG that embeds an image).
+async function exPng(c) {
+  try {
+    const cv = await chartCanvas(c);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('no image');
+    await exSave(slug(c.title) + '-' + today() + '.png', blob);
+  } catch (e) { console.error(e); exMsg('noimg'); }
+}
+
+// ---- PDF chart pack, written here so no outside library is needed ----
+function pdfFromJpegs(pages) { // pages: [{bytes: Uint8Array, w, h}] -> Blob, letter landscape
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body(); push('\nendobj\n'); };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  pages.forEach((p, i) => {
+    const pg = 3 + i * 3, ct = pg + 1, im = pg + 2;
+    obj(pg, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 792 612] /Resources << /XObject << /Im${i} ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    const s = `q 792 0 0 612 0 0 cm /Im${i} Do Q`;
+    obj(ct, () => push(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`));
+    obj(im, () => { push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`); push(p.bytes); push('\nendstream'); });
+  });
+  const total = 2 + n * 3, x0 = len;
+  let xref = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= total; i++) xref += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(xref + `trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${x0}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function pageJpeg(draw) {
+  const W = 2376, H = 1836, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  await draw(g, W, H);
+  const url = cv.toDataURL('image/jpeg', 0.9), bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  cv.width = cv.height = 0;
+  return { bytes, w: W, h: H };
+}
+async function exPdf() {
+  if (!exSync()) return;
+  const list = ordered(); if (!list.length) return;
+  const show = (m) => document.querySelectorAll('[data-pdfmsg]').forEach((s) => { s.hidden = s.dataset.pdfmsg !== m; });
+  const btn = document.getElementById('exp-pdf'); if (btn) btn.disabled = true;
+  show('busy');
+  try {
+    const S = summaryRows(), k = 3; // 3 canvas px per PDF point
+    const pages = [];
+    _logoImg = _logoImg || await loadImg(LOGO);
+    pages.push(await pageJpeg(async (g, W) => {
+      g.textAlign = 'center';
+      g.drawImage(_logoImg, W / 2 - 90 * k, 40 * k, 180 * k, 76 * k);
+      g.fillStyle = '#d8070e'; g.font = `bold ${16 * k}px Helvetica, Arial, sans-serif`; g.fillText('A G R I S O U R C E', W / 2, 150 * k);
+      g.fillStyle = '#1f1f1f'; g.font = `bold ${30 * k}px Helvetica, Arial, sans-serif`; g.fillText('Weekly Export Sales Chart Pack', W / 2, 200 * k);
+      g.fillStyle = '#5f5f5f'; g.font = `${13 * k}px Helvetica, Arial, sans-serif`;
+      g.fillText(`USDA export sales for the week ending ${S[0] ? longDate(S[0].d) : ''} · Prepared ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`, W / 2, 226 * k);
+      g.textAlign = 'left'; let cy = 268;
+      S.forEach((s) => { g.fillStyle = '#1f1f1f'; g.font = `bold ${11 * k}px Helvetica, Arial, sans-serif`; g.fillText(s.name, 170 * k, cy * k); g.font = `${11 * k}px Helvetica, Arial, sans-serif`; g.fillText(`Net sales ${fmt(s.net, 1)} · commitments ${fmt(s.commit)} mil bu${s.prevCommit ? ' (' + ((s.commit / s.prevCommit - 1) * 100 >= 0 ? '+' : '') + fmt((s.commit / s.prevCommit - 1) * 100, 0) + '% y/y)' : ''} · ${fmt(s.pct, 0)}% of USDA vs ${fmt(s.avgPct, 0)}% avg`, 250 * k, cy * k); cy += 18; });
+      cy += 14;
+      ORDER.forEach((grp) => {
+        const items = list.map((c, i) => [c, i]).filter(([c]) => c.commodity === grp); if (!items.length) return;
+        g.fillStyle = '#d8070e'; g.font = `bold ${9 * k}px Helvetica, Arial, sans-serif`; g.fillText(COMS[grp].name.toUpperCase(), 200 * k, cy * k); cy += 13;
+        items.forEach(([c, i]) => { g.fillStyle = '#282828'; g.font = `${9.5 * k}px Helvetica, Arial, sans-serif`; g.textAlign = 'left'; g.fillText(c.title, 208 * k, cy * k); g.textAlign = 'right'; g.fillText(String(i + 2), 592 * k, cy * k); g.textAlign = 'left'; cy += 12.5; });
+        cy += 5;
+      });
+      g.textAlign = 'center'; g.fillStyle = '#787878'; g.font = `${9 * k}px Helvetica, Arial, sans-serif`; g.fillText('Source: USDA Foreign Agricultural Service, Export Sales Reporting; USDA WASDE', W / 2, (612 - 28) * k);
+    }));
+    for (let i = 0; i < list.length; i++) {
+      const cv = await chartCanvas(list[i], 1700);
+      pages.push(await pageJpeg(async (g, W, H) => {
+        const w = (792 - 48) * k, h = w * 0.62;
+        g.drawImage(cv, 24 * k, (H - h) / 2 - 6 * k, w, h);
+        g.fillStyle = '#828282'; g.font = `${8 * k}px Helvetica, Arial, sans-serif`;
+        g.textAlign = 'left'; g.fillText(`AgriSource · Export Sales · ${COMS[list[i].commodity].name}`, 24 * k, (612 - 14) * k);
+        g.textAlign = 'right'; g.fillText(`Page ${i + 2}`, W - 24 * k, (612 - 14) * k);
+      }));
+      cv.width = cv.height = 0;
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const ok = await exSave(`agrisource-export-sales-${S[0] ? S[0].d : today()}.pdf`, pdfFromJpegs(pages));
+    show(ok ? 'done' : 'idle');
+  } catch (e) { console.error(e); show('fail'); } finally { if (btn) btn.disabled = false; }
+}
+
+// ---- saving edits for everyone (editors only) ----
+async function exWrite(id, data) {
+  const db = await claude.use('db');
+  if (data === null) await db.doc('data/team/export_edits/' + id).delete();
+  else await db.doc('data/team/export_edits/' + id).set(data);
+}
+
+// ---- controls: listen, and set only values and visibility ----
+(function () {
+  const redrawCharts = () => ['exp-list', 'exp-head', 'exp-chart', 'exp-chart-table'].forEach((n) => dash.draw(n));
+  const setView = (v) => {
+    EX.view = v;
+    document.querySelectorAll('[data-expview]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.expview === v)));
+    document.querySelectorAll('[data-exppanel]').forEach((p) => { p.hidden = p.dataset.exppanel !== v; });
+    ({ charts: ['exp-list', 'exp-latest', 'exp-head', 'exp-chart', 'exp-chart-table'], week: ['exp-week'], data: ['exp-data'] })[v].forEach((n) => dash.draw(n));
+  };
+  document.querySelectorAll('[data-expview]').forEach((b) => b.addEventListener('click', () => { if (EX.editing) { exMsg('editfirst'); return; } setView(b.dataset.expview); }));
+  document.querySelectorAll('[data-expcrop]').forEach((b) => b.addEventListener('click', () => {
+    EX.dataCom = b.dataset.expcrop; EX.showAll = false;
+    document.querySelectorAll('[data-expcrop]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('#exp-showall').forEach((x) => { x.hidden = false; });
+    dash.draw('exp-data');
+  }));
+  document.querySelectorAll('#exp-showall').forEach((b) => b.addEventListener('click', () => { EX.showAll = true; b.hidden = true; dash.draw('exp-data'); }));
+
+  const editor = () => document.getElementById('exp-editor');
+  document.querySelectorAll('#exp-edit').forEach((b) => b.addEventListener('click', () => {
+    if (!exSync() || !charts[EX.selected]) return;
+    EX.editing = JSON.parse(JSON.stringify(charts[EX.selected]));
+    document.querySelectorAll('#exp-editor input[data-k]').forEach((i) => { i.value = EX.editing[i.dataset.k] ?? ''; });
+    const ed = editor(); if (ed) ed.hidden = false;
+    exMsg(null); redrawCharts();
+  }));
+  document.querySelectorAll('#exp-editor input[data-k]').forEach((i) => i.addEventListener('input', () => {
+    if (!EX.editing) return; const k = i.dataset.k;
+    EX.editing[k] = ['yMin', 'yMax', 'yStep'].includes(k) ? (i.value.trim() === '' || isNaN(i.value) ? null : +i.value) : i.value;
+    dash.draw('exp-chart'); dash.draw('exp-head');
+  }));
+  const closeEditor = () => { EX.editing = null; const ed = editor(); if (ed) ed.hidden = true; redrawCharts(); };
+  document.querySelectorAll('#exp-cancel').forEach((b) => b.addEventListener('click', () => { exMsg(null); closeEditor(); }));
+  document.querySelectorAll('#exp-save').forEach((b) => b.addEventListener('click', async () => {
+    if (!EX.editing) return;
+    const data = { updatedAt: new Date().toISOString() }; EDIT_KEYS.forEach((k) => { data[k] = EX.editing[k] ?? null; });
+    b.disabled = true;
+    try { await exWrite(EX.editing.id, data); closeEditor(); exMsg('saved'); } catch (e) { console.error(e); exMsg('nosave'); } finally { b.disabled = false; }
+  }));
+  document.querySelectorAll('#exp-reset').forEach((b) => b.addEventListener('click', async () => {
+    if (!EX.editing) return; b.disabled = true;
+    try { await exWrite(EX.editing.id, null); closeEditor(); exMsg('saved'); } catch (e) { console.error(e); exMsg('nosave'); } finally { b.disabled = false; }
+  }));
+
+  document.querySelectorAll('#exp-png').forEach((b) => b.addEventListener('click', () => { if (exSync() && curChart()) exPng(curChart()); }));
+  document.querySelectorAll('#exp-csv').forEach((b) => b.addEventListener('click', () => { const c = curChart(); if (exSync() && c) exSave(slug(c.title) + '-' + today() + '.csv', tableText(chartTable(c), ',')); }));
+  document.querySelectorAll('#exp-copy').forEach((b) => b.addEventListener('click', () => { const c = curChart(); if (exSync() && c) exCopy(tableText(chartTable(c), '\t'), 'copied'); }));
+  document.querySelectorAll('#exp-pdf').forEach((b) => b.addEventListener('click', () => exPdf()));
+  document.querySelectorAll('#exp-sum-csv').forEach((b) => b.addEventListener('click', () => { if (exSync()) exSave('export-sales-summary-' + (summaryRows()[0]?.d || today()) + '.csv', tableText(sumTable(), ',')); }));
+  document.querySelectorAll('#exp-sum-copy').forEach((b) => b.addEventListener('click', () => { if (exSync()) exCopy(tableText(sumTable(), '\t'), 'sumcopied'); }));
+  document.querySelectorAll('#exp-data-csv').forEach((b) => b.addEventListener('click', () => {
+    if (!exSync()) return; const k = com(EX.dataCom); if (!k) return; const rows = [];
+    Object.keys(k.by).map(Number).sort((a, b2) => a - b2).forEach((P) => Object.keys(k.by[P]).map(Number).sort((a, b2) => a - b2).forEach((w) => { const r = k.by[P][w]; rows.push([r.d, MYL(P), w, r.net, r.ship, r.exports, r.out, r.commit, r.nyOut]); }));
+    exSave(EX.dataCom + '-export-sales-mil-bu.csv', tableText({ head: ['Week ending', 'Marketing year', 'Week', 'Net sales', 'Exports', 'Accumulated exports', 'Outstanding sales', 'Total commitments', 'Next-MY outstanding'], body: rows }, ','));
+  }));
+
+  const uEd = () => document.getElementById('exp-usda-editor');
+  document.querySelectorAll('#exp-edit-usda').forEach((b) => b.addEventListener('click', () => {
+    if (!exSync()) return;
+    document.querySelectorAll('#exp-usda-editor input[data-uc]').forEach((i) => { const c = i.dataset.uc; i.value = c === 'report' ? (usda?.corn?.proj?.report || '') : (usda?.[c]?.proj?.mbu ?? ''); });
+    const ed = uEd(); if (ed) ed.hidden = false;
+  }));
+  document.querySelectorAll('#exp-usda-cancel').forEach((b) => b.addEventListener('click', () => { const ed = uEd(); if (ed) ed.hidden = true; exMsg(null); }));
+  document.querySelectorAll('#exp-usda-save').forEach((b) => b.addEventListener('click', async () => {
+    const data = { updatedAt: new Date().toISOString() };
+    document.querySelectorAll('#exp-usda-editor input[data-uc]').forEach((i) => { const c = i.dataset.uc; if (c === 'report') data.report = i.value.trim(); else { const v = parseFloat(String(i.value).replace(/,/g, '')); data[c] = isFinite(v) ? v : null; } });
+    b.disabled = true;
+    try { await exWrite('usda', data); const ed = uEd(); if (ed) ed.hidden = true; exMsg(null); } catch (e) { console.error(e); exMsg('nousda'); } finally { b.disabled = false; }
+  }));
+  window.addEventListener('beforeprint', () => { ['exp-chart', 'exp-head', 'exp-week'].forEach((n) => dash.draw(n)); });
+})();
+
+</script>
+
 </template>
 
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const BUCKET = 'dashboard-data';
-const FILES = [{"id": "arc_counties", "file": "arc_counties.csv", "format": "csv"}, {"id": "arc_params", "file": "arc_params.csv", "format": "csv"}, {"id": "basis_check", "file": "basis_check.csv", "format": "csv"}, {"id": "century_prices", "file": "century_prices.csv", "format": "csv"}, {"id": "export_pace", "file": "export_pace.csv", "format": "csv"}, {"id": "forecast_log", "file": "forecast_log.csv", "format": "csv"}, {"id": "forecaster_accuracy", "file": "forecaster_accuracy.csv", "format": "csv"}, {"id": "model_backtest", "file": "model_backtest.json", "format": "json"}, {"id": "model_current", "file": "model_current.json", "format": "json"}, {"id": "mya_prices", "file": "mya_prices.csv", "format": "csv"}, {"id": "mya_sources", "file": "mya_sources.csv", "format": "csv"}, {"id": "nass_monthly", "file": "nass_monthly.csv", "format": "csv"}, {"id": "options_iv", "file": "options_iv.csv", "format": "csv"}, {"id": "plc_history", "file": "plc_history.csv", "format": "csv"}, {"id": "plc_params", "file": "plc_params.csv", "format": "csv"}, {"id": "wasde_residuals", "file": "wasde_residuals.csv", "format": "csv"}, {"id": "wasde_schedule", "file": "wasde_schedule.csv", "format": "csv"}, {"id": "ytd_backtest", "file": "ytd_backtest.csv", "format": "csv"}];
+const FILES = [{"id": "arc_counties", "file": "arc_counties.csv", "format": "csv"}, {"id": "arc_params", "file": "arc_params.csv", "format": "csv"}, {"id": "basis_check", "file": "basis_check.csv", "format": "csv"}, {"id": "century_prices", "file": "century_prices.csv", "format": "csv"}, {"id": "export_pace", "file": "export_pace.csv", "format": "csv"}, {"id": "forecast_log", "file": "forecast_log.csv", "format": "csv"}, {"id": "forecaster_accuracy", "file": "forecaster_accuracy.csv", "format": "csv"}, {"id": "model_backtest", "file": "model_backtest.json", "format": "json"}, {"id": "model_current", "file": "model_current.json", "format": "json"}, {"id": "mya_prices", "file": "mya_prices.csv", "format": "csv"}, {"id": "mya_sources", "file": "mya_sources.csv", "format": "csv"}, {"id": "nass_monthly", "file": "nass_monthly.csv", "format": "csv"}, {"id": "options_iv", "file": "options_iv.csv", "format": "csv"}, {"id": "plc_history", "file": "plc_history.csv", "format": "csv"}, {"id": "plc_params", "file": "plc_params.csv", "format": "csv"}, {"id": "wasde_residuals", "file": "wasde_residuals.csv", "format": "csv"}, {"id": "wasde_schedule", "file": "wasde_schedule.csv", "format": "csv"}, {"id": "ytd_backtest", "file": "ytd_backtest.csv", "format": "csv"}, {"id": "export_pack", "file": "export_pack.json", "format": "json"}];
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on) => $(id).classList.toggle('shell-hide', !on);
@@ -3153,7 +3934,6 @@ $('setpw-form').onsubmit = async (e) => {
 };
 const signOut = async () => { await sb.auth.signOut(); location.reload(); };
 $('setpw-out').onclick = signOut;
-$('signout').onclick = signOut;
 $('pending-out').onclick = signOut;
 
 // ---------- approval, then the dashboard ----------
@@ -3162,14 +3942,14 @@ let started = false, recovering = false;
 function screen(name) {
   ['setup', 'auth', 'reset', 'setpw', 'pending'].forEach((id) => show(id, id === name));
   show('signin', !!name);
-  show('topbar', !name);
+  show('site-top', !name);
 }
-let access = 'basic';
+let access = 'basic', isAdmin = false;
 // Returns 'ok', 'needs-password' or 'pending'
 async function accountState(u) {
   const { data: st, error } = await sb.rpc('my_account_status');
   if (!error && st) {
-    access = st.access === 'full' ? 'full' : 'basic';
+    access = st.access === 'full' ? 'full' : 'basic'; isAdmin = !!st.is_admin;
     if (!st.has_password) return 'needs-password';
     return st.approved ? 'ok' : 'pending';
   }
@@ -3203,19 +3983,20 @@ async function readFile(name) {
 async function showFor(session) {
   if (recovering) return screen('reset');
   if (!session) { started = false; screen('auth'); return; }
-  $('email').textContent = session.user.email;
-  $('avatar').textContent = (session.user.email || '?')[0];
   $('pending-email').textContent = session.user.email;
   $('setpw-email').textContent = session.user.email;
   const state = await accountState(session.user);
   if (state === 'needs-password') { screen('setpw'); return false; }
   if (state !== 'ok') { screen('pending'); return false; }
   screen(null);
+  SiteNav.render({ active: currentView(), email: session.user.email, access, isAdmin, onSignOut: signOut });
   if (!started) {
     started = true; show('loading', true);
     $('dash-root').classList.toggle('access-basic', access !== 'full');
-    show('badge', access !== 'full');
-    const ds = await window.startDashboard($('dash-root'), $('dash-page'), FILES, readFile);
+    const [ds, ex] = await Promise.all([
+      window.startDashboard($('dash-root'), $('dash-page'), FILES, readFile),
+      Promise.resolve(null)
+    ]);
     if (access !== 'full') {
       const t = $('dash-root').querySelector('[data-tab="tab-forecast"]');
       if (t) t.textContent = 'ARC/PLC';
@@ -3230,9 +4011,20 @@ async function showFor(session) {
       p.textContent = 'Some data files could not be loaded from Supabase Storage (bucket "' + BUCKET + '"): ' + failed.join(', ');
       $('dash-root').prepend(p);
     }
+    route();
   }
   return true;
 }
+// ---------- site tabs inside this page: Overview and Price Outlook ----------
+function currentView() { return 'dashboard'; }
+function route() {
+  if (!started) return;
+  $('view-outlook').hidden = false;
+  document.title = 'AgriSource · Corn & Soybean Outlook';
+  window.dashRefresh();
+}
+window.addEventListener('hashchange', route);
+
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') recovering = true;
   setTimeout(() => showFor(session), 0);
