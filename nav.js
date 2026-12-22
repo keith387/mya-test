@@ -5,7 +5,7 @@
   const TABS = [
     { id: 'home', label: 'Home', href: './#home' },
     { id: 'overview', label: 'MYA Overview', href: './#tab-overview' },
-    { id: 'data', label: 'Market data', href: './#tab-exports' },
+    { id: 'data', label: 'Market data', href: './#tab-exports', full: true },
     { id: 'admin', label: 'Admin', href: 'admin.html', admin: true }
   ];
   const el = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
@@ -23,7 +23,7 @@
     logo.append(img);
 
     const tabs = el('nav', { className: 'as-tabs', 'aria-label': 'Site sections' });
-    TABS.filter((t) => !t.admin || o.isAdmin).forEach((t) => {
+    TABS.filter((t) => (!t.admin || o.isAdmin) && (!t.full || o.access === 'full')).forEach((t) => {
       const a = el('a', { className: 'as-tab', href: t.href, textContent: t.label });
       if (t.id === o.active) a.setAttribute('aria-current', 'page');
       tabs.append(a);

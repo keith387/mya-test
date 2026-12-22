@@ -108,6 +108,8 @@
   .hm-arcplc { display: none; }
   .hm.access-basic .hm-forecast, .hm.access-basic .hm-history { display: none; }
   .hm.access-basic .hm-arcplc { display: flex; }
+  /* basic access: no Market data (Export sales, WASDE charts, Ethanol) */
+  .hm.access-basic .hm-card[href="#tab-exports"], .hm.access-basic #hm-asof, .hm.access-basic .hm-mdnote { display: none !important; }
   /* Design tokens the dashboard's own styles use */
   #dash-root {
     --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -144,6 +146,8 @@
   #dash-root .mx-tab { scroll-margin-top: 80px; }
   #dash-root .mx-linknote { display: none; }
   #dash-root.access-basic .mx-csv-group[data-g="track"] { display: none !important; }
+  #dash-root.access-basic .mx-golink[data-goto="tab-exports"], #dash-root.access-basic .mx-subtabs[data-group="md"],
+  #dash-root.access-basic #tab-exports, #dash-root.access-basic #tab-wasde, #dash-root.access-basic #tab-ethanol { display: none !important; }
   #dash-root .mx-tab-btn, #dash-root .mx-brand-h, #dash-root .mx-ov-title, #dash-root .exp-title, #dash-root .exp-group, #dash-root .mx-kicker { font-family: "Josefin Sans", system-ui, sans-serif !important; }
   @media print { .shell-top, .si { display: none !important; } body { background: #fff; } #dash-root { padding: 0; max-width: none; } }
 </style>
@@ -499,7 +503,7 @@
       <a class="hm-card" href="#tab-overview"><span class="hm-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><span class="hm-t">MYA Overview</span><span class="hm-d hm-full">Our projections in one place: the market snapshot, the season-average price forecast, how past forecasts have done, and the data behind them.</span><span class="hm-d hm-basic">The market snapshot, ARC/PLC estimates for your county, and the data behind them.</span><span class="hm-go">Open →</span></a>
       <a class="hm-card" href="#tab-exports"><span class="hm-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span><span class="hm-t">Market data</span><span class="hm-d">The numbers USDA and EIA report, in one place: weekly export sales, the WASDE chart library with U.S. and world balance sheets, and weekly ethanol production, stocks and corn use. Every chart downloads as PNG, CSV or a PDF pack.</span><span class="hm-go">Open →</span></a>
     </nav>
-    <p class="hm-foot">The MYA Overview holds forecasts and projections: estimates of where prices and USDA numbers may go, not guarantees, and nothing here is trading or financial advice. Market data shows figures USDA and EIA have reported. Sources: USDA WASDE, NASS, ERS, FAS and AMS; EIA; CME Group.</p>
+    <p class="hm-foot">The MYA Overview holds forecasts and projections: estimates of where prices and USDA numbers may go, not guarantees, and nothing here is trading or financial advice.<span class="hm-mdnote"> Market data shows figures USDA and EIA have reported.</span> Sources: USDA WASDE, NASS, ERS, FAS and AMS; EIA; CME Group.</p>
     <p class="hm-foot">© 2026 AgriSource · <a href="https://agrisourceonline.com/" target="_blank" rel="noopener">agrisourceonline.com</a></p>
   </div>
 </main>
@@ -5500,7 +5504,7 @@ async function showFor(session) {
     $('dash-root').classList.toggle('access-basic', access !== 'full');
     $('view-home').classList.toggle('access-basic', access !== 'full');
     const [ds, ex] = await Promise.all([
-      window.startDashboard($('dash-root'), $('dash-page'), FILES, readFile),
+      window.startDashboard($('dash-root'), $('dash-page'), access === 'full' ? FILES : FILES.filter((f) => f.id !== 'ethanol_pack'), readFile),
       Promise.resolve(null)
     ]);
     if (access !== 'full') {
@@ -5531,6 +5535,7 @@ function currentView() { const h = location.hash.replace(/^#/, ''); return SITE_
 function route() {
   if (!started) return;
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (access !== 'full' && SITE_TAB[h]) { location.replace('#home'); return; } // Market data is for full access
   const onTab = /^tab-/.test(h) && document.getElementById(h);
   $('view-home').hidden = !!onTab;
   $('view-outlook').hidden = !onTab;
