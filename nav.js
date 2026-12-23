@@ -6,6 +6,7 @@
     { id: 'home', label: 'Home', href: './#home' },
     { id: 'overview', label: 'MYA Overview', href: './#tab-overview' },
     { id: 'data', label: 'Market data', href: './#tab-exports', full: true },
+    { id: 'crop', label: 'Crop insurance', href: './crop.html', full: true },
     { id: 'admin', label: 'Admin', href: 'admin.html', admin: true }
   ];
   const el = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach((k) => e.append(k)); return e; };
