@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crop Insurance Master Database</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AgriSource">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
 <!-- AgriSource site: sign-in check, top bar, and data from the private Supabase bucket "crop-data" -->
 <link rel="stylesheet" href="site.css">
 <style>
@@ -338,6 +347,25 @@ label.mini{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight
 .bdrow{grid-template-columns:14px minmax(0,1fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,2fr) 44px!important;align-items:center}@media(max-width:700px){.bdrow{grid-template-columns:14px 1fr 1fr 44px!important}}
 .savedlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 @media print{.navcfg,.tabcfg,nav.jump,.presets{display:none!important}}
+#hdrBar{display:none}
+@media(max-width:640px){
+ header.band{padding-top:12px;padding-bottom:10px}
+ header .wrap{gap:8px 12px}
+ header h1{font-size:23px;line-height:1.15}
+ header .sub{font-size:13px;margin:2px 0 0}
+ #hdrBar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--soft);font:600 15px Inter,system-ui,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+ #hdrBar .hb-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #hdrBar .hb-c{font-size:13px;color:var(--teal);white-space:nowrap}
+ body:not(.hdr-open) header .asof,body:not(.hdr-open) header .hsearch,body:not(.hdr-open) header .focus{display:none}
+ .focus select{min-height:44px;font-size:16px}
+ .btn{min-height:40px}
+ nav.jump{gap:2px 6px;padding:6px 8px}
+ nav.jump a{display:inline-block;padding:6px 6px;font-size:14px}
+ details.fold>summary{min-height:44px}
+ input,select,textarea{font-size:16px}
+ .note{font-size:13px}
+}
+@media print{#hdrBar{display:none!important}}
 </style>
 </head>
 <body>
@@ -353,6 +381,7 @@ label.mini{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight
     <p class="sub" id="status">Loading data…</p>
     <p class="asof" id="asof"></p>
   </div>
+  <button type="button" id="hdrBar" aria-expanded="false" aria-controls="focus"><span class="hb-t" id="hdrBarT">Choose a county</span><span class="hb-c">Change ▾</span></button>
   <div class="hsearch"><input type="search" id="gSearch" list="gList" placeholder="Search a county, district or state" aria-label="Search counties, districts and states" autocomplete="off"><datalist id="gList"></datalist></div>
   <form class="focus" id="focus" onsubmit="return false" aria-label="Working county"><span class="fl">Working on</span><select id="fcSt" aria-label="State"></select><select id="fcCo" aria-label="County"></select><select id="fcCrop" aria-label="Crop"></select><button class="btn" type="button" id="fcHome" title="Back to my home county (set in My defaults)">⌂</button><button class="btn" type="button" id="fcLink">Copy link</button><button class="btn" type="button" id="fcTerms">Coverage terms</button><span id="syncSt" class="syncst" role="status" hidden></span><span id="gateMe" class="gateme" hidden></span></form>
   <nav aria-label="Views"><a href="#home" id="navHome" class="nhome">⌂ Home</a><span class="ng">Client work</span><a href="#profile" id="navProfile">County profile</a><a href="#coverage" id="navCov">Coverage helper</a><a href="#arc" id="navArc">ARC / PLC calculator</a><a href="#scenario" id="navScn">Scenarios</a><span class="ng">Market research</span><a href="#map" id="navMap">Maps</a><a href="#expected" id="gYld" data-g="yl">Yields</a><a href="#fsa" id="gAcr" data-g="ac">Acres</a><a href="#loss" id="gRisk" data-g="rk">Risk &amp; weather</a><a href="#markets" id="gMkt" data-g="mk">Markets &amp; news</a><a href="#builder" id="navBld">Chart builder</a><span class="ng">Reference</span><a href="#help" id="navHelp">Help</a><a href="#settings" id="gData" data-g="ds">Data &amp; settings</a><button type="button" class="navmore" id="navMore" aria-expanded="false" hidden>More ▾</button></nav><nav class="subnav" id="subNav" aria-label="Pages in this tab" hidden><span data-sg="cl"><a href="#clients" id="navCli">Clients &amp; deadlines</a><a href="#meeting" id="navMeet">Client meeting</a><a href="#packet" id="navPk">Report packet</a></span><span data-sg="pr"><a href="#prospects" id="navPros">Prospects</a><a href="#top" id="navTop">Top 5 counties</a></span><span data-sg="yl"><a href="#expected" id="navEcy">Expected yields</a><a href="#nass" id="navNass">NASS vs RMA</a><a href="#irrigation" id="navIrr">Irrigated vs dryland</a></span><span data-sg="ac"><a href="#fsa" id="navFsa">RMA vs FSA acres</a><a href="#mix" id="navMix">County mix</a><a href="#production" id="navProd">Production</a></span><span data-sg="rk"><a href="#loss" id="navLoss">Cause of loss</a><a href="#season" id="navSea">Season tracker</a></span><span data-sg="mk"><a href="#markets" id="navMkt">Markets</a><a href="#news" id="navNews">News &amp; outlook</a></span><span data-sg="ds"><a href="#settings" id="navSet">My defaults</a><a href="#sources" id="navSources">Data sources</a><a href="#health" id="navHealth">Data health</a><a href="#query" id="navQuery">Query (raw data)</a><a href="#access" id="navAccess" hidden>Team access</a></span></nav>
@@ -619,7 +648,7 @@ label.mini{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight
     <label>State<select id="nxSt"></select></label>
     <label>Crop<select id="nxCrop"><option value="0041">Corn</option><option value="0081">Soybeans</option><option value="0011">Wheat</option></select></label>
     <label>NASS yield<select id="nxNp"><option value="A">All practices (NASS total)</option><option value="I">Irrigated only (NE, KS)</option><option value="N">Non-irrigated only (NE, KS)</option></select></label>
-    <label>RMA yield to compare<select id="nxPrac"><option value="N">Non-irrigated</option><option value="I">Irrigated</option><option value="B">Non-irrigated, else irrigated</option></select></label>
+    <label>RMA yield to compare<select id="nxPrac"><option value="W">Blended: irrigated + non-irrigated by irrigated share (like for like with NASS)</option><option value="N">Non-irrigated</option><option value="I">Irrigated</option><option value="B">Non-irrigated, else irrigated</option></select></label>
     <label>County<select id="nxCo"></select></label>
     <label>Ranking year<select id="nxYr"></select></label>
   </form>
@@ -723,6 +752,23 @@ label.mini{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight
   </div>
   <div class="bar"><h3 style="margin:0" id="nxpTH">Production by year</h3><button class="btn" type="button" data-copy="nxpTbl">Copy table</button></div>
   <div class="scroll"><table id="nxpTbl"></table></div>
+  </details>
+  <details class="fold" data-fold="nxFx"><summary><h2 class="sec" id="fxH">Production check: FSA acres × RMA yield vs NASS</h2></summary>
+  <p class="note" style="margin:6px 0 8px;max-width:100ch">An independent estimate of production: FSA planted acres (by intended use) times the RMA yield, irrigated acres at RMA's irrigated yield and dryland acres at its non-irrigated yield, compared with NASS production (harvested acres × NASS yield). Crop follows the setting at the top of the tab. FSA county acreage starts in 2011; only county-years with FSA acres, RMA yields and a published NASS county estimate are compared. Click a county to open it above.</p>
+  <form class="filters" id="fxCtl" onsubmit="return false">
+    <label>Area<select id="fxScope"><option value="st">State selected above</option><option value="all">All 13 states</option></select></label>
+    <label>FSA acres<select id="fxBase"><option value="gr">Grain only (recommended)</option><option value="gs">Grain + seed</option><option value="all">All planted (incl. silage, seed, other)</option></select></label>
+    <label>County table year<select id="fxYr"></select></label>
+    <label>Flag counties off by<select id="fxTol"><option value="5">5% or more</option><option value="10">10% or more</option><option value="20">20% or more</option></select></label>
+  </form>
+  <div class="kpis" id="fxK"></div>
+  <div class="vizrow">
+    <div><h3 id="fxCH">Production, million bushels</h3><p class="note" id="fxCN"></p><div class="lc" id="fxC"><svg role="img" aria-label="FSA × RMA estimate and NASS production by year"></svg></div></div>
+    <div><div class="bar"><h3 style="margin:0" id="fxSH">By state</h3><button class="btn" type="button" data-copy="fxSt">Copy table</button></div><div class="scroll"><table id="fxSt"></table></div></div>
+  </div>
+  <div class="bar"><h3 style="margin:0" id="fxTH">Counties</h3><button class="btn" type="button" data-copy="fxTbl">Copy table</button></div>
+  <div class="scroll" style="max-height:520px;overflow-y:auto"><table id="fxTbl"></table></div>
+  <p class="note" id="fxNote" style="max-width:100ch"></p>
   </details>
   <details class="fold" data-fold="nxIa" id="nxIaF" hidden><summary><h2 class="sec">Your Iowa reconciliation (from your workbook)</h2></summary><div id="nxIa"></div></details>
   <details class="fold" data-fold="nxAll"><summary><h2 class="sec" id="nxRH">All counties</h2></summary>
@@ -2222,20 +2268,33 @@ $('#vEcy').addEventListener('pointermove',e=>{const t=e.target.closest('[data-ti
 $('#vEcy').addEventListener('pointerleave',()=>{$('#eyTip').hidden=true});
 
 /* ---------- NASS vs RMA ---------- */
-const NX={st:'19',crop:'0041',prac:'N',co:'169',yr:0,sk:'d',sdir:-1,mm:'d'};
-try{Object.assign(NX,JSON.parse(localStorage.getItem('cim-nass')||'{}'))}catch(e){}
+const NX={st:'19',crop:'0041',prac:'W',co:'169',yr:0,sk:'d',sdir:-1,mm:'d'};
+try{Object.assign(NX,JSON.parse(localStorage.getItem('cim-nass')||'{}'))}catch(e){} if(!NX.wv){NX.prac='W';NX.np='A';NX.wv=1}
 const saveNX=()=>{try{localStorage.setItem('cim-nass',JSON.stringify(NX))}catch(e){}};
 let NASS=null,NXI=null;
 async function getNass(){if(NASS)return NASS;const el=document.getElementById('nass-data');NASS=el?JSON.parse(el.textContent):await fetchData('nass.json');
  buildNXI();return NASS}
 function buildNXI(){NXI=new Map();const IR=new Map(),IS=new Set((NASS.irr||[]).map(z=>z[1]));if(NX.np&&NX.np!=='A')for(const r of NASS.irr||[]){const y=NX.np==='I'?r[4]:r[5],h=NX.np==='I'?r[6]:r[7];if(y!=null)IR.set(r[0]+'|'+r[1]+r[2]+'|'+r[3],{y,h})}
  for(const r of NASS.rows){const k=r[1]+r[2]+'|'+r[3];let m=NXI.get(k);if(!m){m=new Map();NXI.set(k,m)}const o={pl:r[4],hv:r[5],y:r[6]};if(IR.size){const x=IR.get(r[0]+'|'+k);if(x){o.y=x.y;o.hv=x.h;o.pl=null}else if(r[2]!=='000'&&IS.has(r[1]))o.y=null}m.set(r[0],o)}}
-function rmaY(st,co,crop,pr){const idx=yIndex(),n=idx.get(st+co+'|'+crop+'|Non-Irrigated'),i=idx.get(st+co+'|'+crop+'|Irrigated');if(pr==='N')return n||new Map();if(pr==='I')return i||new Map();const m=new Map(i||[]);for(const[y,v]of(n||[]))m.set(y,v);return m}
+/* Blended RMA yield ("W"): the county's RMA irrigated and non-irrigated yields weighted by its irrigated share, so RMA can be compared like for like with NASS's all-practice yield.
+   Irrigated share = NASS irrigated ÷ (irrigated + non-irrigated) harvested acres where NASS splits them (NE, KS to 2018), else FSA irrigated ÷ planted acres (2011 on); the nearest year is used otherwise.
+   A year with only one RMA practice is kept only when that practice clearly dominates (share under 25% or over 75%); otherwise the practice mix is unknown and the year is left out. */
+let IRSH=null;const RMAW=new Map();
+function irrShares(){if(IRSH&&IRSH.f===!!SEEDD&&IRSH.n===!!NASS)return IRSH.m;const m=new Map();
+ if(SEEDD)for(const[k,ym]of SEEDD){let x=m.get(k);if(!x){x=new Map();m.set(k,x)}for(const[y,o]of ym)if(o.tot>0)x.set(y,Math.min(1,(o.ir||0)/o.tot))}
+ for(const z of (NASS&&NASS.irr)||[]){if(z[6]==null||z[7]==null||z[6]+z[7]<=0)continue;const k=z[1]+z[2]+'|'+z[3];let x=m.get(k);if(!x){x=new Map();m.set(k,x)}x.set(z[0],z[6]/(z[6]+z[7]))}
+ IRSH={f:!!SEEDD,n:!!NASS,m};RMAW.clear();return m}
+function irrShareAt(st,co,crop,y){const x=irrShares().get(st+co+'|'+crop);if(!x||!x.size)return null;if(x.has(y))return x.get(y);let b=null;for(const k of x.keys())if(b===null||Math.abs(k-y)<Math.abs(b-y))b=k;return x.get(b)}
+function rmaY(st,co,crop,pr){const idx=yIndex(),n=idx.get(st+co+'|'+crop+'|Non-Irrigated'),i=idx.get(st+co+'|'+crop+'|Irrigated');
+ if(pr==='W'){irrShares();const ck=st+co+'|'+crop;let c=RMAW.get(ck);if(c)return c;c=new Map();const ys=new Set([...(n?n.keys():[]),...(i?i.keys():[])]);
+  for(const y of ys){const vn=n?n.get(y):null,vi=i?i.get(y):null,w=irrShareAt(st,co,crop,y);let v=null;if(vn!=null&&vi!=null){if(w!=null)v=w*vi+(1-w)*vn}else if(vi!=null){if(w==null||w>=0.75)v=vi}else if(vn!=null){if(w==null||w<0.25)v=vn}if(v!=null)c.set(y,v)}
+  RMAW.set(ck,c);return c}
+ if(pr==='N')return n||new Map();if(pr==='I')return i||new Map();const m=new Map(i||[]);for(const[y,v]of(n||[]))m.set(y,v);return m}
 function insAc(st,crop){const m=new Map();if(aggOK()){for(const co of aggCounties(st,crop))m.set(co,new Map(aggRows(st,co,crop).map(r=>[r[0],r[AGGI.qa]])));return m}for(const s of rowsOf('sob'))for(const r of s.rows){if(r[ST]!==st||r[CR]!==crop)continue;const k=r[CO];let x=m.get(k);if(!x){x=new Map();m.set(k,x)}x.set(r[Y],(x.get(r[Y])||0)+(r[QT]||0))}return m}
 async function renderNass(){if(!NASS){$('#nxH').textContent='Loading NASS data…';try{await getNass()}catch(e){$('#nxH').textContent='NASS data could not be loaded.';return}}
  const sts=[...new Set(NASS.rows.map(r=>r[1]))].sort((a,b)=>stName(a).localeCompare(stName(b)));if(!sts.includes(NX.st))NX.st=sts.includes('19')?'19':sts[0];
  opts($('#nxSt'),sts.map(f=>[f,stName(f)]),null,NX.st);$('#nxCrop').value=NX.crop;$('#nxPrac').value=NX.prac;$('#nxNp').value=NX.np||'A';
- const st=NX.st,crop=NX.crop,cropN=CROPN[crop],pr=NX.prac,prL={N:'non-irrigated',I:'irrigated',B:'non-irrigated (irrigated where that is all RMA publishes)'}[pr];
+ const st=NX.st,crop=NX.crop,cropN=CROPN[crop],pr=NX.prac,prL={N:'non-irrigated',I:'irrigated',B:'non-irrigated (irrigated where that is all RMA publishes)',W:'blended irrigated + non-irrigated, weighted by irrigated share'}[pr];if(pr==='W')await getSeed().catch(()=>null);
  if(needLoad('sob',[st]).length){$('#nxH').textContent='Loading '+stName(st)+' insured acres…';ensureStates('sob',[st]).then(renderNass).catch(()=>{});return}
  const cosSet=new Set();for(const k of NXI.keys())if(k.slice(0,2)===st&&k.endsWith('|'+crop)&&k.slice(2,5)!=='000')cosSet.add(k.slice(2,5));
  const nxName=c=>{const n=countyName(st,c);return n===c&&NASS.names?.[st+c]?NASS.names[st+c]:n};const cos=[...cosSet].map(c=>[c,nxName(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
@@ -2262,7 +2321,7 @@ async function renderNass(){if(!NASS){$('#nxH').textContent='Loading NASS data�
  $('#nxAcN').textContent=`Acres. Insured = RMA net reported acres (base policies)${co==='000'?', all counties':''}; insured acres can exceed NASS harvested in failed years.${FS?` FSA planted = planted + failed acres reported to FSA${crop==='0041'?' (field corn, all uses; sweet corn and popcorn left out)':''}.${crop==='0041'?' FSA seed = corn planted for seed: NASS counts it in both planted and grain-harvested acres, while RMA grain-corn yields do not include it.':''}`:''}`;
  lineChart($('#nxAc'),{yrs:acY,zero:1,series:[{k:'Planted',c:1,v:new Map(acY.map(y=>[y,S.N.get(y)?.pl??null]))},{k:'Harvested',c:3,v:new Map(acY.map(y=>[y,S.N.get(y)?.hv??null]))},{k:'Insured',c:2,v:new Map(acY.map(y=>[y,S.I.get(y)||null])),dash:1},...(FS?[{k:'FSA planted',c:4,v:new Map(acY.map(y=>[y,FS.get(y)?FS.get(y).tot+FS.get(y).fl:null])),dash:1},...(crop==='0041'?[{k:'FSA seed',c:5,v:new Map(acY.map(y=>[y,FS.get(y)?.sd||null]))}]:[])]:[])],yf:v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?Math.round(v/1e3)+'K':Math.round(v),tf:v=>fm(v)+' ac'});
  $('#nxTbl').innerHTML=`<thead><tr><th>Year</th><th class="n">NASS planted</th><th class="n">NASS harvested</th><th class="n">Harvested ÷ planted</th><th class="n">NASS yield</th><th class="n">RMA yield</th><th class="n">RMA − NASS (bu)</th><th class="n">RMA − NASS %</th><th class="n">RMA insured acres</th><th class="n">Insured ÷ planted</th><th class="n">NASS production</th>${FS?`<th class="n">FSA planted</th><th class="n">FSA ÷ NASS planted</th><th class="n">Insured ÷ FSA planted</th><th class="n">FSA prevented</th>${crop==='0041'?'<th class="n">FSA seed</th>':''}`:''}</tr></thead><tbody>${[...allY].reverse().filter(y=>S.N.get(y)||S.R.get(y)!=null).map(y=>{const n=S.N.get(y)||{},r=S.R.get(y),i=S.I.get(y),f=FS?.get(y),fp=f?f.tot+f.fl:null;return`<tr><td>${y}</td><td class="n">${n.pl!=null?fm(n.pl):'—'}</td><td class="n">${n.hv!=null?fm(n.hv):'—'}</td><td class="n">${n.pl&&n.hv!=null?pctS(n.hv/n.pl):'—'}</td><td class="n"><b>${n.y!=null?n.y.toFixed(1):'—'}</b></td><td class="n"><b>${r!=null?r.toFixed(1):'—'}</b></td><td class="n">${r!=null&&n.y!=null?sgn(r-n.y):'—'}</td><td class="n">${r!=null&&n.y?sgn((r-n.y)/n.y*100,1,'%'):'—'}</td><td class="n">${i?fm(i):'—'}</td><td class="n">${i&&n.pl?pctS(i/n.pl):'—'}</td><td class="n">${n.hv!=null&&n.y!=null?fbu(n.hv*n.y):'—'}</td>${FS?`<td class="n">${fp?fm(fp):'—'}</td><td class="n">${fp&&n.pl?pctS(fp/n.pl):'—'}</td><td class="n">${fp&&i?pctS(i/fp):'—'}</td><td class="n">${f?fm(f.pp):'—'}</td>${crop==='0041'?`<td class="n">${f?fm(f.sd):'—'}</td>`:''}`:''}</tr>`}).join('')}</tbody>`;
- $('#nxNote').textContent=(['31','20'].includes(st)&&pr==='N'?'Nebraska and Kansas: NASS county yields include irrigated ground, so they can sit far above the RMA non-irrigated yield. Switch "RMA yield to compare" to Irrigated for irrigated-heavy counties. ':'')+`Why they differ: NASS estimates every acre in the county (insured or not, irrigated and dryland together) from farmer surveys; RMA yields come from insured production reports and are published by practice. A positive RMA − NASS means insured ${prL} yields ran above the NASS all-practice estimate. "(D)" values withheld by NASS to avoid disclosing individual farms show as —. Insured ÷ planted above 100% can happen when RMA counts prevented-planting or double-counted acres.`;
+ $('#nxNote').textContent=(pr==='W'?"Blended RMA yield = the county's RMA irrigated and non-irrigated yields weighted by its irrigated share (NASS harvested acres where NASS splits them, Nebraska and Kansas through 2018; otherwise FSA planted acres, 2011 on, using the nearest year before 2011). That puts RMA on the same all-practice footing as the NASS yield, so irrigation no longer shows up as a gap. Years where a county's practice mix isn't known are left out. ⚑ marks counties still 15+ bu apart after blending: worth a closer look. ":'')+(['31','20'].includes(st)&&pr==='N'?'Nebraska and Kansas: NASS county yields include irrigated ground, so they can sit far above the RMA non-irrigated yield. Switch "RMA yield to compare" to Irrigated for irrigated-heavy counties. ':'')+`Why they differ: NASS estimates every acre in the county (insured or not, irrigated and dryland together) from farmer surveys; RMA yields come from insured production reports and are published by practice. A positive RMA − NASS means insured ${prL} yields ran above the NASS all-practice estimate. "(D)" values withheld by NASS to avoid disclosing individual farms show as —. Insured ÷ planted above 100% can happen when RMA counts prevented-planting or double-counted acres.`;
  // ranking + map
  const yrsAvail=[...new Set(NASS.rows.filter(r=>r[1]===st&&r[3]===crop&&r[2]!=='000').map(r=>r[0]))].sort((a,b)=>b-a);if(!yrsAvail.includes(+NX.yr))NX.yr=yrsAvail[0];opts($('#nxYr'),yrsAvail.map(y=>[y,y]),null,NX.yr);const yr=+NX.yr;
  const R=cos.map(([c,n])=>{const N=(NXI.get(st+c+'|'+crop)||new Map()).get(yr)||{},r=rmaY(st,c,crop,pr).get(yr),i=IA.get(c)?.get(yr),d=XW.get(st+c);return{co:c,n,dn:d==null?'':(DN.get(st+d)||'District '+d),ny:N.y??null,ry:r??null,d:r!=null&&N.y!=null?r-N.y:null,dp:r!=null&&N.y?(r-N.y)/N.y:null,pl:N.pl??null,hv:N.hv??null,hr:N.pl&&N.hv!=null?N.hv/N.pl:null,ia:i||null,ip:i&&N.pl?i/N.pl:null,...(()=>{const f=SD?.get(st+c+'|'+crop)?.get(yr);if(!f)return{fpl:null,fnp:null,ifp:null,fpp:null,fsd:null,fss:null};const fp=f.tot+f.fl;return{fpl:fp,fnp:fp&&N.pl?fp/N.pl:null,ifp:fp&&i?i/fp:null,fpp:f.pp,fsd:f.sd,fss:f.tot?f.sd/f.tot:null}})()}});
@@ -2270,7 +2329,7 @@ async function renderNass(){if(!NASS){$('#nxH').textContent='Loading NASS data�
  if(!cols.some(c=>c[0]===NX.sk)){NX.sk='d';NX.sdir=-1}const k=NX.sk,dir=NX.sdir||(['n','dn'].includes(k)?1:-1);
  const L=[...R].sort((a,b)=>{const x=a[k],y=b[k];if(typeof x==='string'||typeof y==='string')return String(x??'').localeCompare(String(y??''))*dir;return((x??-Infinity)-(y??-Infinity))*dir});
  $('#nxRH').textContent=`${stName(st)} ${cropN.toLowerCase()}: NASS vs RMA by county, ${yr}`;
- $('#nxRank').innerHTML=`<thead><tr>${cols.map(([kk,l,c])=>`<th class="${c}" data-k="${kk}" style="cursor:pointer" ${kk===k?`aria-sort="${dir>0?'ascending':'descending'}"`:''}>${l}</th>`).join('')}</tr></thead><tbody>${L.map(r=>`<tr class="drill${r.co===co?' on':''}" data-co="${r.co}"><td>${esc(r.n)}</td><td>${esc(r.dn)}</td><td class="n">${r.ny!=null?r.ny.toFixed(1):'—'}</td><td class="n">${r.ry!=null?r.ry.toFixed(1):'—'}</td><td class="n">${sgn(r.d)}</td><td class="n">${r.dp!=null?sgn(r.dp*100,1,'%'):'—'}</td><td class="n">${r.pl!=null?fm(r.pl):'—'}</td><td class="n">${r.hv!=null?fm(r.hv):'—'}</td><td class="n">${pctS(r.hr)}</td><td class="n">${r.ia?fm(r.ia):'—'}</td><td class="n">${pctS(r.ip)}</td>${SD?`<td class="n">${r.fpl!=null?fm(r.fpl):'—'}</td><td class="n">${pctS(r.fnp)}</td><td class="n">${pctS(r.ifp)}</td><td class="n">${r.fpp!=null?fm(r.fpp):'—'}</td>${crop==='0041'?`<td class="n">${r.fsd!=null?fm(r.fsd):'—'}</td><td class="n">${r.fss!=null?(r.fss*100).toFixed(1)+'%':'—'}</td>`:''}`:''}</tr>`).join('')}</tbody>`;
+ $('#nxRank').innerHTML=`<thead><tr>${cols.map(([kk,l,c])=>`<th class="${c}" data-k="${kk}" style="cursor:pointer" ${kk===k?`aria-sort="${dir>0?'ascending':'descending'}"`:''}>${l}</th>`).join('')}</tr></thead><tbody>${L.map(r=>`<tr class="drill${r.co===co?' on':''}" data-co="${r.co}"><td>${esc(r.n)}${pr==='W'&&r.d!=null&&Math.abs(r.d)>=15?' <span style="color:var(--red);font-weight:700" title="Still 15+ bu apart after matching irrigated and dryland">⚑</span>':''}</td><td>${esc(r.dn)}</td><td class="n">${r.ny!=null?r.ny.toFixed(1):'—'}</td><td class="n">${r.ry!=null?r.ry.toFixed(1):'—'}</td><td class="n">${sgn(r.d)}</td><td class="n">${r.dp!=null?sgn(r.dp*100,1,'%'):'—'}</td><td class="n">${r.pl!=null?fm(r.pl):'—'}</td><td class="n">${r.hv!=null?fm(r.hv):'—'}</td><td class="n">${pctS(r.hr)}</td><td class="n">${r.ia?fm(r.ia):'—'}</td><td class="n">${pctS(r.ip)}</td>${SD?`<td class="n">${r.fpl!=null?fm(r.fpl):'—'}</td><td class="n">${pctS(r.fnp)}</td><td class="n">${pctS(r.ifp)}</td><td class="n">${r.fpp!=null?fm(r.fpp):'—'}</td>${crop==='0041'?`<td class="n">${r.fsd!=null?fm(r.fsd):'—'}</td><td class="n">${r.fss!=null?(r.fss*100).toFixed(1)+'%':'—'}</td>`:''}`:''}</tr>`).join('')}</tbody>`;
  if(NX.mm==='fss'&&crop!=='0041')NX.mm='d';if(['fpl','fnp','ifp','fpp','fss'].includes(NX.mm)&&!SD)NX.mm='d';const mm=NX.mm||'d';$('#nxMapM').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.m===mm));b.hidden=(b.dataset.m.startsWith('f')||b.dataset.m==='ifp')&&!SD||b.hasAttribute('data-corn')&&crop!=='0041'});
  const ML={d:'RMA − NASS yield',dp:'RMA − NASS %',ny:'NASS yield',hr:'Harvested ÷ planted',ip:'RMA insured ÷ NASS planted',fpl:'FSA planted acres (planted + failed)',fnp:'FSA planted ÷ NASS planted',ifp:'RMA insured ÷ FSA planted',fpp:'FSA prevented-planting acres',fss:'Seed corn share of FSA corn planted'}[mm],key=mm;
  const Mo={d:{f:v=>(v>=0?'+':'')+v.toFixed(1)+' bu',div:0,tol:2,lo:'RMA below NASS',hi:'RMA above NASS'},dp:{f:v=>(v>=0?'+':'')+(v*100).toFixed(1)+'%',div:0,tol:0.02,lo:'RMA below NASS',hi:'RMA above NASS'},ny:{f:v=>v.toFixed(1)+' bu/ac',lf:v=>v.toFixed(1),ramp:'g'},hr:{f:v=>(v*100).toFixed(1)+'%',ramp:'p'},ip:{f:v=>(v*100).toFixed(0)+'%',ramp:'p'},fpl:{f:v=>fm(v)+' ac',ramp:'b'},fnp:{f:v=>(v*100).toFixed(1)+'%',div:1,tol:0.03,lo:'FSA below NASS',hi:'FSA above NASS'},ifp:{f:v=>(v*100).toFixed(0)+'%',div:1,tol:0.03,lo:'fewer insured than FSA planted',hi:'more insured than FSA planted'},fpp:{f:v=>fm(v)+' ac',ramp:'p'},fss:{f:v=>(v*100).toFixed(1)+'%',ramp:'p'}}[mm];
@@ -2281,7 +2340,7 @@ async function renderNass(){if(!NASS){$('#nxH').textContent='Loading NASS data�
  $('#nxSLH').textContent=`${stName(st)} statewide: NASS vs RMA`;$('#nxSLN').textContent=`bu/ac. NASS state yield (all practices${SN.get(2026)?.y!=null?'; 2026 = NASS November forecast':''}) vs RMA ${prL} county yields weighted by insured acres.`;
  lineChart($('#nxSL'),{yrs:sy,series:[{k:'NASS',c:1,v:new Map(sy.map(y=>[y,SN.get(y)?.y??null]))},{k:'RMA',c:2,v:new Map(sy.map(y=>[y,stR.get(y)??null]))}],yf:v=>Math.round(v),tf:v=>v.toFixed(1)+' bu/ac'});
  saveNX();renderNxc();renderNx2();renderNyt()}
-$('#nxCtl').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='nxNp'){NX.np=v;if(v==='I')NX.prac='I';if(v==='N')NX.prac='N';buildNXI()}if(id==='nxSt'){NX.st=v;NX.co=''}if(id==='nxCrop')NX.crop=v;if(id==='nxPrac')NX.prac=v;if(id==='nxCo')NX.co=v;if(id==='nxYr')NX.yr=+v;renderNass()});
+$('#nxCtl').addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='nxNp'){NX.np=v;if(v==='I')NX.prac='I';if(v==='N')NX.prac='N';buildNXI()}if(id==='nxSt'){NX.st=v;NX.co=''}if(id==='nxCrop')NX.crop=v;if(id==='nxPrac'){NX.prac=v;if(v==='W'&&NX.np&&NX.np!=='A'){NX.np='A';buildNXI()}}if(id==='nxCo')NX.co=v;if(id==='nxYr')NX.yr=+v;renderNass()});
 $('#nxMapM').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;NX.mm=b.dataset.m;renderNass()});
 $('#nxRank').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(th){const k=th.dataset.k,def=['n','dn'].includes(k)?1:-1;if(NX.sk===k)NX.sdir=-(NX.sdir||def);else{NX.sk=k;NX.sdir=def}renderNass();return}const tr=e.target.closest('tr[data-co]');if(!tr)return;NX.co=tr.dataset.co;renderNass();$('#nxH').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#vNass').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText($('#'+b.dataset.copy).innerText);flash(b,'Copied – paste into Excel')}catch(err){flash(b,'Copy blocked here')}});
@@ -2382,7 +2441,7 @@ function nxProd(st,crop,pr){const key=st+crop+pr;if(NXPC.has(key))return NXPC.ge
  NXPC.set(key,out);return out}
 async function renderNx2(){if(!NASS)return;const crop=NX.crop,pr=NX.prac,cropN=CROPN[crop],st=NX.st,co=NX.co;
  const sts=[...new Set(NASS.rows.map(r=>r[1]))].filter(s=>STN[s]);if(needLoad('sob',sts).length){$('#nxsN').textContent='Loading insured acres for all states…';await ensureStates('sob',sts).catch(()=>{})}
- const yr=Math.min(+NX.yr||2025,2025),prL={N:'non-irrigated',I:'irrigated',B:'non-irrigated (irrigated where that is all RMA publishes)'}[pr];
+ const yr=Math.min(+NX.yr||2025,2025),prL={N:'non-irrigated',I:'irrigated',B:'non-irrigated (irrigated where that is all RMA publishes)',W:'blended irrigated + non-irrigated, weighted by irrigated share'}[pr];if(pr==='W')await getSeed().catch(()=>null);
  // states table + bars
  const R=sts.map(s=>nxStateRow(s,crop,pr,yr));const k=NXS.sk,dir=NXS.sdir||(k==='n'?1:-1);const L=[...R].sort((a,b)=>k==='n'?a.n.localeCompare(b.n)*dir:((a[k]??-Infinity)-(b[k]??-Infinity))*dir);
  $('#nxsN').textContent=`${cropN}, ${yr}. NASS state yield (all practices) vs RMA ${prL} county yields weighted by insured acres. Click a state to open it above.`;
@@ -2847,7 +2906,7 @@ function bFmt(m){const u=BML[m][2];return u==='bu/ac'?v=>v.toFixed(1):u==='%'?v=
 function lsq(pts,ty){if(!pts.length)return{n:0};const v=pts.map(p=>p[1]),avg=v.reduce((a,b)=>a+b,0)/v.length;let a=null,b=null;
  if(pts.length>=3){const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length;let sxy=0,sxx=0;for(const[x,y]of pts){sxy+=(x-mx)*(y-avg);sxx+=(x-mx)**2}b=sxx?sxy/sxx:0;a=avg-b*mx}
  return{n:pts.length,avg,min:Math.min(...v),max:Math.max(...v),ly:pts.at(-1)[0],lv:pts.at(-1)[1],y0:pts[0][0],a,b,tr:b==null?null:a+b*ty}}
-const PRACN={B:'non-irrigated, else irrigated',N:'non-irrigated',I:'irrigated'};
+const PRACN={B:'non-irrigated, else irrigated',N:'non-irrigated',I:'irrigated',W:'blended irrigated + non-irrigated'};
 /* compute a chart from a config; used by the builder and by pinned charts */
 function bCalc(C){NXSC.clear();const yrs=[];for(let y=Math.min(+C.y0,+C.y1);y<=Math.max(+C.y0,+C.y1);y++)yrs.push(y);const pr=C.prac||'B',ty=+(C.ty||yrs.at(-1)+1);
  const S=C.ser.map((x,i)=>{let v=new Map(yrs.map(y=>[y,bVal(x,y,pr)]));if(C.scale!=='v'){const b=yrs.map(y=>v.get(y)).find(z=>z!=null&&z!==0);v=new Map(yrs.map(y=>[y,v.get(y)==null||b==null?null:C.scale==='i'?v.get(y)/b*100:(v.get(y)/b-1)*100]))}
@@ -2950,8 +3009,12 @@ document.querySelector('header nav').insertAdjacentHTML('afterend','<div id="tab
 $('#navCfg').addEventListener('click',()=>{const p=$('#tabCfg'),o=p.hidden;if(o)tabPanel();p.hidden=!o;$('#navCfg').setAttribute('aria-expanded',String(o))});
 $('#tabCfg').addEventListener('change',e=>{const id=e.target.dataset.t;if(!id)return;HIDDEN=e.target.checked?HIDDEN.filter(x=>x!==id):[...HIDDEN,id];try{localStorage.setItem('cim-hidden',JSON.stringify(HIDDEN))}catch(err){}applyHidden()});
 $('#tabCfg').addEventListener('click',e=>{if(e.target.dataset.all){HIDDEN=[]}else if(e.target.dataset.short){HIDDEN=HIDE0.slice()}else if(e.target.dataset.few){HIDDEN=[...document.querySelectorAll('header nav a[id]')].map(a=>a.id).filter(id=>!['navProfile','navCov','navArc','gCli','navScn'].includes(id))}else if(e.target.dataset.close){$('#tabCfg').hidden=true;$('#navCfg').setAttribute('aria-expanded','false');return}else return;try{localStorage.setItem('cim-hidden',JSON.stringify(HIDDEN))}catch(err){}applyHidden();tabPanel()});
-let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('cim-fold')||'{}')}catch(e){}
-function initFolds(root=document){for(const d of root.querySelectorAll('details.fold[data-fold]:not([data-fb])')){d.dataset.fb='1';d.open=d.dataset.fold in FOLD?!!FOLD[d.dataset.fold]:d.hasAttribute('data-open');d.addEventListener('toggle',()=>{FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('cim-fold',JSON.stringify(FOLD))}catch(e){}if(d.open)setTimeout(()=>{window.dispatchEvent(new Event('resize'));asofNotes()},30)})}}
+let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('cim-fold')||'{}')}catch(e){}const PHONE=window.matchMedia('(max-width:640px)').matches;
+(function(){const bar=document.getElementById('hdrBar');if(!bar)return;const T=document.getElementById('hdrBarT');const txt=id=>{const s=document.getElementById(id);const o=s&&s.selectedOptions&&s.selectedOptions[0];return o&&s.value?o.textContent.trim():''};
+function upd(){const co=txt('fcCo'),st=txt('fcSt'),cr=txt('fcCrop');const v=co?(co+(st&&!co.includes(',')?', '+st:'')+(cr?' · '+cr:'')):'Choose a county';if(T.textContent!==v)T.textContent=v}
+bar.addEventListener('click',()=>{const o=document.body.classList.toggle('hdr-open');bar.setAttribute('aria-expanded',String(o));bar.querySelector('.hb-c').textContent=o?'Done ▴':'Change ▾';if(o)setTimeout(()=>document.getElementById('fcCo')?.focus(),50)});
+document.getElementById('focus')?.addEventListener('change',upd);window.addEventListener('hashchange',upd);if(PHONE)setInterval(upd,1500);setTimeout(upd,300)})();
+function initFolds(root=document){for(const d of root.querySelectorAll('details.fold[data-fold]:not([data-fb])')){d.dataset.fb='1';d.open=d.dataset.fold in FOLD?!!FOLD[d.dataset.fold]:(PHONE?(!d.classList.contains('sub')&&d===d.closest('section')?.querySelector('details.fold[data-fold]:not(.sub)')):d.hasAttribute('data-open'));d.addEventListener('toggle',()=>{FOLD[d.dataset.fold]=d.open;try{localStorage.setItem('cim-fold',JSON.stringify(FOLD))}catch(e){}if(d.open)setTimeout(()=>{window.dispatchEvent(new Event('resize'));asofNotes()},30)})}}
 function openFold(el){const d=el?.closest('details.fold');if(d&&!d.open)d.open=true}
 initFolds();
 function jumpBar(){const v=document.body.dataset.view,sec=VIEWS.find(x=>x[1]===v)?.[2],root=document.getElementById(sec);if(!root)return;const hs=[...root.querySelectorAll('h2.sec')].filter(h=>h.offsetParent!==null);let jb=root.querySelector(':scope > .wrap > .jump');
@@ -4488,7 +4551,7 @@ async function renderMiss(){if(!$('#msTbl')||!NASS)return;const crop=NX.crop,pr=
  const NP=new Map();for(const z of NASS.irr||[])if(z[3]===crop)NP.set(z[1]+z[2]+'|'+z[0],z);const RN=new Map(),RI=new Map();
  const minK=MS.win===1?1:Math.min(3,MS.win);let usedP=0,mixed=0;
  const L=[],CY=[];for(const st of sts)for(const k of NXI.keys()){if(k.slice(0,2)!==st||!k.endsWith('|'+crop)||k.slice(2,5)==='000')continue;const co=k.slice(2,5),N=NXI.get(k),R=rmaY(st,co,crop,pr),Rn=rmaY(st,co,crop,'N'),Ri=rmaY(st,co,crop,'I');const g=[];
-  for(let y=y0;y<=y1;y++){let n=N.get(y)?.y;const r=R.get(y);if(r==null)continue;const z=NP.get(st+co+'|'+y);if(z){const isN=pr==='N'||(pr==='B'&&Rn.get(y)!=null);const v=isN?z[5]:z[4];if(v!=null){n=v;usedP++}}else if(!MS.mix&&Ri.get(y)!=null&&Rn.get(y)!=null){mixed++;continue}if(n==null)continue;const d=r-n;g.push([y,d,n,r]);CY.push({st,co,y,d,n,r,pl:N.get(y)?.pl,hv:N.get(y)?.hv})}
+  for(let y=y0;y<=y1;y++){let n=N.get(y)?.y;const r=R.get(y);if(r==null)continue;const z=pr==='W'?null:NP.get(st+co+'|'+y);if(z){const isN=pr==='N'||(pr==='B'&&Rn.get(y)!=null);const v=isN?z[5]:z[4];if(v!=null){n=v;usedP++}}else if(pr!=='W'&&!MS.mix&&Ri.get(y)!=null&&Rn.get(y)!=null){mixed++;continue}if(n==null)continue;const d=r-n;g.push([y,d,n,r]);CY.push({st,co,y,d,n,r,pl:N.get(y)?.pl,hv:N.get(y)?.hv})}
   if(g.length<minK)continue;const ab=g.map(x=>Math.abs(x[1])),w=g.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a);
   const sd=SEED&&crop==='0041'?seedShare(st,co,y0,y1,crop):null;
   L.push({st,co,n:countyName(st,co),k:g.length,avg:g.reduce((a,b)=>a+b[1],0)/g.length,abs:ab.reduce((a,b)=>a+b,0)/ab.length,wy:w[0],wd:w[1],big:ab.filter(v=>v>=10).length,sd})}
@@ -4498,7 +4561,7 @@ async function renderMiss(){if(!$('#msTbl')||!NASS)return;const crop=NX.crop,pr=
  $('#msK').innerHTML=[[String(L.length),'counties with both NASS and RMA yields'],[L.length?med(L.map(x=>x.abs)).toFixed(1)+U:'—','median average miss (either direction)'],[L.length?(med(L.map(x=>x.avg))>=0?'+':'')+med(L.map(x=>x.avg)).toFixed(1)+U:'—','median RMA − NASS (+ = RMA higher)'],[String(CY.filter(x=>Math.abs(x.d)>=10).length),'county-years missing by 10 bu or more'],[L[0]?L[0].n+', '+(STN[L[0].st]?.a||''):'—','biggest miss by this ranking']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
  $('#msH').textContent=`Biggest misses, ${cn}, ${where}, ${lab}`;
  const show=MS.show>=9999?L:L.slice(0,MS.show);
- $('#msTbl').innerHTML=`<thead><tr><th class="num">#</th><th>County</th><th class="num">Years compared</th><th class="num">Average miss (either way)</th><th class="num">Average RMA − NASS</th><th class="num">Biggest single-year miss</th><th class="num">Years off by 10+ bu</th>${SEED?'<th class="num">Seed corn share of FSA corn planted</th>':''}</tr></thead><tbody>`+show.map((x,i)=>`<tr data-k="${x.st+x.co}" style="cursor:pointer"><td class="num">${i+1}</td><td>${esc(x.n)}, ${STN[x.st]?.a||''}</td><td class="num">${x.k}</td><td class="num"><b>${x.abs.toFixed(1)}</b></td><td class="num ${x.avg>=0?'pos':'neg'}">${(x.avg>=0?'+':'')+x.avg.toFixed(1)}</td><td class="num">${(x.wd>=0?'+':'')+x.wd.toFixed(1)} (${x.wy})</td><td class="num">${x.big}</td>${SEED?`<td class="num">${x.sd==null?'—':(x.sd*100).toFixed(1)+'%'}</td>`:''}</tr>`).join('')+'</tbody>';
+ $('#msTbl').innerHTML=`<thead><tr><th class="num">#</th><th>County</th><th class="num">Years compared</th><th class="num">Average miss (either way)</th><th class="num">Average RMA − NASS</th><th class="num">Biggest single-year miss</th><th class="num">Years off by 10+ bu</th>${SEED?'<th class="num">Seed corn share of FSA corn planted</th>':''}</tr></thead><tbody>`+show.map((x,i)=>`<tr data-k="${x.st+x.co}" style="cursor:pointer"><td class="num">${i+1}</td><td>${esc(x.n)}, ${STN[x.st]?.a||''}${pr==='W'&&x.abs>=15?' <span style="color:var(--red);font-weight:700" title="Still 15+ bu apart on average after matching irrigated and dryland">⚑</span>':''}</td><td class="num">${x.k}</td><td class="num"><b>${x.abs.toFixed(1)}</b></td><td class="num ${x.avg>=0?'pos':'neg'}">${(x.avg>=0?'+':'')+x.avg.toFixed(1)}</td><td class="num">${(x.wd>=0?'+':'')+x.wd.toFixed(1)} (${x.wy})</td><td class="num">${x.big}</td>${SEED?`<td class="num">${x.sd==null?'—':(x.sd*100).toFixed(1)+'%'}</td>`:''}</tr>`).join('')+'</tbody>';
  CY.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
  $('#msCy').innerHTML=`<thead><tr><th class="num">#</th><th>County</th><th class="num">Year</th><th class="num">NASS yield</th><th class="num">RMA yield</th><th class="num">RMA − NASS</th><th class="num">NASS harvested ÷ planted</th>${SEED?'<th class="num">Seed corn acres (FSA)</th>':''}</tr></thead><tbody>`+CY.slice(0,25).map((x,i)=>`<tr data-k="${x.st+x.co}" style="cursor:pointer"><td class="num">${i+1}</td><td>${esc(countyName(x.st,x.co))}, ${STN[x.st]?.a||''}</td><td class="num">${x.y}</td><td class="num">${x.n.toFixed(1)}</td><td class="num">${x.r.toFixed(1)}</td><td class="num ${x.d>=0?'pos':'neg'}"><b>${(x.d>=0?'+':'')+x.d.toFixed(1)}</b></td><td class="num">${x.pl&&x.hv?Math.round(x.hv/x.pl*100)+'%':'—'}</td>${SEED?`<td class="num">${(v=>v?fm(v):'—')(SEED.get(x.st+x.co+'|0041')?.get(x.y)?.sd)}</td>`:''}</tr>`).join('')+'</tbody>';
  const vals=new Map(L.map(x=>[x.st+x.co,MS.by==='hi'||MS.by==='lo'||MS.by==='avg'?x.avg:MS.by==='big'?x.big:MS.by==='worst'?Math.abs(x.wd):x.abs]));
@@ -4651,6 +4714,48 @@ $('#msCtl')?.addEventListener('change',e=>{const id=e.target.id,v=e.target.value
 for(const id of ['#msTbl','#msCy'])$(id)?.addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;NX.st=tr.dataset.k.slice(0,2);NX.co=tr.dataset.k.slice(2);saveNX();renderNass();$('#nxH').scrollIntoView({behavior:'smooth'})});
 
 {const _rn=renderNass;renderNass=async function(){const r=await _rn.apply(this,arguments);try{await renderMiss()}catch(e){console.error(e)}try{await renderSeed()}catch(e){console.error(e)}return r}}
+/* ---------- Production check: FSA planted acres x RMA yield vs NASS production ---------- */
+const FX={scope:'st',base:'gr',yr:0,tol:5};try{Object.assign(FX,JSON.parse(localStorage.getItem('cim-fx')||'{}'))}catch(e){}
+const saveFX=()=>{try{localStorage.setItem('cim-fx',JSON.stringify(FX))}catch(e){}};
+let FXN=null;
+function fxNass(){if(FXN&&FXN.src===NASS)return FXN.m;const m=new Map();for(const r of NASS.rows){if(r[2]==='000')continue;const k=r[1]+r[2]+'|'+r[3];let x=m.get(k);if(!x){x=new Map();m.set(k,x)}x.set(r[0],{pl:r[4],hv:r[5],y:r[6]})}FXN={src:NASS,m};return m}
+/* one row per county-year: FSA acres (grain / grain+seed / all planted) split by FSA irrigated share, times RMA irrigated and non-irrigated yields */
+function fxCompute(sts,crop,base){const out=[];if(!SEEDD||!NASS)return out;const NR=fxNass();
+ for(const[k,ym]of SEEDD){if(!k.endsWith('|'+crop))continue;const st=k.slice(0,2),co=k.slice(2,5);if(!sts.includes(st))continue;const N=NR.get(st+co+'|'+crop);if(!N)continue;
+  const Rn=rmaY(st,co,crop,'N'),Ri=rmaY(st,co,crop,'I');
+  for(const[y,o]of ym){const n=N.get(y);if(!n||n.hv==null||n.y==null||!(o.tot>0))continue;
+   const ac=base==='gr'?o.gr:base==='gs'?o.gr+o.sd:o.tot;if(!(ac>0))continue;const sh=Math.min(1,(o.ir||0)/o.tot),ia=ac*sh,na=ac-ia,vi=Ri.get(y),vn=Rn.get(y);
+   if((ia>0.05*ac&&vi==null)||(na>0.05*ac&&vn==null))continue;
+   out.push({st,co,y,ac,sh,e:ia*(vi||0)+na*(vn||0),np:n.hv*n.y,hv:n.hv,ny:n.y})}}
+ return out}
+async function renderFx(){if(!$('#fxTbl')||!NASS)return;await getSeed().catch(()=>null);
+ const crop=NX.crop,cropN=CROPN[crop],allSts=[...new Set(NASS.rows.map(r=>r[1]))].filter(s=>STN[s]),sts=FX.scope==='all'?allSts:[NX.st];
+ $('#fxScope').value=FX.scope;$('#fxBase').value=FX.base;$('#fxTol').value=String(FX.tol);
+ const clear=msg=>{['fxK','fxSt','fxTbl'].forEach(i=>$('#'+i).innerHTML='');$('#fxNote').textContent=msg};
+ if(!SEEDD)return clear('FSA acreage data could not be loaded.');
+ const ALL=fxCompute(allSts,crop,FX.base),D=ALL.filter(d=>sts.includes(d.st));
+ if(!D.length)return clear(`No ${cropN.toLowerCase()} county-years in ${FX.scope==='all'?'the 13 states':stName(NX.st)} have FSA acres, RMA yields and a NASS county estimate together.`);
+ const yrs=[...new Set(D.map(d=>d.y))].sort((a,b)=>a-b);if(!yrs.includes(+FX.yr))FX.yr=yrs.at(-1);opts($('#fxYr'),[...yrs].reverse().map(y=>[y,String(y)]),null,FX.yr);
+ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),med=a=>{const v=a.filter(x=>x!=null&&isFinite(x)).sort((p,q)=>p-q);return v.length?v[Math.floor(v.length/2)]:null},tol=FX.tol/100;
+ const byY=yrs.map(y=>{const g=D.filter(d=>d.y===y);return{y,e:sum(g,d=>d.e),n:sum(g,d=>d.np),k:g.length}}),TE=sum(D,d=>d.e),TN=sum(D,d=>d.np),last=byY.at(-1),yr=+FX.yr;
+ const where=FX.scope==='all'?'all 13 states':stName(NX.st),baseL={gr:'FSA grain acres',gs:'FSA grain + seed acres',all:'all FSA planted acres'}[FX.base];
+ const C=D.filter(d=>d.y===yr).map(d=>({...d,p:d.np?d.e/d.np-1:null})).sort((a,b)=>Math.abs(b.p??0)-Math.abs(a.p??0)),flagged=C.filter(d=>d.p!=null&&Math.abs(d.p)>=tol);
+ $('#fxH').textContent=`Production check: FSA acres × RMA yield vs NASS · ${cropN.toLowerCase()}, ${where}`;
+ const kp=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+v.toFixed(1)+'%';
+ $('#fxK').innerHTML=[[kp(TN?(TE/TN-1)*100:null),`FSA × RMA vs NASS, ${yrs[0]}–${yrs.at(-1)} total`],[kp(last.n?(last.e/last.n-1)*100:null),`FSA × RMA vs NASS, ${last.y}`],[kp(med(D.map(d=>d.np?(d.e/d.np-1)*100:null))),'median county-year'],[`${flagged.length} of ${C.length}`,`counties off by ${FX.tol}%+ in ${yr}`],[fm(D.length),'county-years compared']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+ $('#fxCN').textContent=`${where}, ${baseL} × RMA yield vs NASS production. Each year sums only the counties with all three sources (${Math.min(...byY.map(o=>o.k))}–${Math.max(...byY.map(o=>o.k))} counties a year), so totals are below full state production.`;
+ lineChart($('#fxC'),{yrs,series:[{k:'NASS production',c:1,v:new Map(byY.map(o=>[o.y,o.n/1e6]))},{k:'FSA × RMA estimate',c:2,v:new Map(byY.map(o=>[o.y,o.e/1e6]))}],yf:v=>Math.round(v),tf:v=>v.toFixed(1)+' mil bu'});
+ const SR=allSts.map(s=>{const g=ALL.filter(d=>d.st===s);if(!g.length)return null;const ly=Math.max(...g.map(d=>d.y)),gl=g.filter(d=>d.y===ly),e=sum(g,d=>d.e),n=sum(g,d=>d.np),el=sum(gl,d=>d.e),nl=sum(gl,d=>d.np);return{s,n:stName(s),p:n?e/n-1:null,ly,pl:nl?el/nl-1:null,k:g.length,e,np:n}}).filter(Boolean).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p));
+ $('#fxSH').textContent=`By state, ${baseL}, all years`;
+ $('#fxSt').innerHTML=`<thead><tr><th>State</th><th class="n">FSA × RMA estimate</th><th class="n">NASS production</th><th class="n">Estimate vs NASS</th><th class="n">Latest year</th><th class="n">County-years</th></tr></thead><tbody>${SR.map(r=>`<tr class="drill${r.s===NX.st?' on':''}" data-fxst="${r.s}"><td><b>${esc(r.n)}</b></td><td class="n">${fbu(r.e)}</td><td class="n">${fbu(r.np)}</td><td class="n">${sgn(r.p*100,1,'%')}</td><td class="n">${sgn(r.pl*100,1,'%')} (${r.ly})</td><td class="n">${fm(r.k)}</td></tr>`).join('')}</tbody>`;
+ $('#fxTH').textContent=`Counties, ${yr}: ${baseL} × RMA yield vs NASS (largest gaps first)`;
+ $('#fxTbl').innerHTML=`<thead><tr><th>County</th>${FX.scope==='all'?'<th>State</th>':''}<th class="n">${{gr:'FSA grain acres',gs:'FSA grain + seed acres',all:'FSA planted acres'}[FX.base]}</th><th class="n">Irrigated share (FSA)</th><th class="n">RMA yield applied</th><th class="n">NASS harvested</th><th class="n">NASS yield</th><th class="n">NASS production</th><th class="n">FSA × RMA estimate</th><th class="n">Estimate vs NASS</th></tr></thead><tbody>${C.map(d=>`<tr class="drill" data-k="${d.st+d.co}" style="cursor:pointer"><td>${esc(countyName(d.st,d.co))}${d.p!=null&&Math.abs(d.p)>=tol?' <span style="color:var(--red);font-weight:700" title="Estimate off from NASS by '+FX.tol+'% or more">⚑</span>':''}</td>${FX.scope==='all'?`<td>${esc(STN[d.st]?.a||d.st)}</td>`:''}<td class="n">${fm(d.ac)}</td><td class="n">${pctS(d.sh)}</td><td class="n">${d.ac?(d.e/d.ac).toFixed(1):'—'}</td><td class="n">${fm(d.hv)}</td><td class="n">${d.ny.toFixed(1)}</td><td class="n">${fbu(d.np)}</td><td class="n">${fbu(d.e)}</td><td class="n"><b>${sgn(d.p!=null?d.p*100:null,1,'%')}</b></td></tr>`).join('')}</tbody>`;
+ $('#fxNote').textContent=`How to read it: within a few percent, FSA acres and RMA yields back up the NASS number. Above NASS usually means planted acres that were never harvested for grain (abandonment, prevented or failed acres, silage cut from fields reported as grain), or RMA's insured yields running above the NASS survey; below NASS can mean acres FSA didn't capture. "All planted" counts silage and other uses at a grain yield, so it overstates production in dairy areas (Wisconsin, Michigan). RMA yield applied = the estimate ÷ FSA acres (its irrigated and non-irrigated yields weighted by the FSA irrigated share). FSA files acres under the administering county office, so a few neighboring counties can swap acres.`;
+ saveFX()}
+{const _rn2=renderNass;renderNass=async function(){const r=await _rn2.apply(this,arguments);try{await renderFx()}catch(e){console.error(e)}return r}}
+$('#fxCtl')?.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='fxScope')FX.scope=v;if(id==='fxBase')FX.base=v;if(id==='fxYr')FX.yr=+v;if(id==='fxTol')FX.tol=+v;saveFX();renderFx()});
+$('#fxSt')?.addEventListener('click',e=>{const tr=e.target.closest('tr[data-fxst]');if(!tr)return;NX.st=tr.dataset.fxst;NX.co='';saveNX();renderNass()});
+$('#fxTbl')?.addEventListener('click',e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;NX.st=tr.dataset.k.slice(0,2);NX.co=tr.dataset.k.slice(2);saveNX();renderNass();$('#nxH').scrollIntoView({behavior:'smooth',block:'start'})});
 
 /* ---------- RMA vs FSA acres tab ---------- */
 const FA={st:'19',crop:'0041',yr:0,b:'pf',co:'000',mm:'ifp',sk:'un',sdir:-1};try{Object.assign(FA,JSON.parse(localStorage.getItem('cim-fa')||'{}'))}catch(e){}

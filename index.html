@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AgriSource">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>AgriSource · Corn &amp; Soybean Price Outlook</title>
 <style>
   * { box-sizing: border-box; }
@@ -144,6 +152,23 @@
   #dash-root .mx-brand { display: none !important; }
   #dash-root #tab-home, #dash-root .mx-tabs { display: none !important; }
   #dash-root .mx-tab { scroll-margin-top: 80px; }
+  /* phones */
+  .hm-install { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #e6e1dc; border-left: 4px solid var(--brand); border-radius: 10px; padding: 12px 14px; margin: 0 0 18px; font-size: 14px; line-height: 1.45; position: relative; }
+  .hm-install img { border-radius: 10px; flex: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .hm-install b { font-weight: 600; } .hm-install > div > b:first-child { display: block; margin-bottom: 2px; }
+  .hm-install span.hm-ios, .hm-install span.hm-and { display: block; color: #555; }
+  .hm-install span[hidden], .hm-install[hidden] { display: none; }
+  .hm-install span.hm-framed { display: block; color: #555; }
+  .hm-framed-go { display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 8px; background: var(--brand); color: #fff !important; font-weight: 600; text-decoration: none; }
+  .hm-install-x { position: absolute; top: 6px; right: 6px; border: 0; background: none; font-size: 16px; color: #888; width: 36px; height: 36px; cursor: pointer; }
+  @media (max-width: 640px) {
+    #dash-root .mx-subtabs { top: 59px; }
+    #dash-root .mx-card { scroll-margin-top: 112px; }
+    .hm-go { display: inline-block; padding: 8px 0; }
+    .hm-card { padding: 16px 16px 12px; }
+    .hm-foot, .hm-asof { font-size: 13px; }
+    input, select { font-size: 16px; }
+  }
   #dash-root .mx-linknote { display: none; }
   #dash-root.access-basic .mx-csv-group[data-g="track"] { display: none !important; }
   #dash-root.access-basic .mx-golink[data-goto="tab-exports"], #dash-root.access-basic .mx-subtabs[data-group="md"],
@@ -498,6 +523,7 @@
     <p class="hm-kicker">AgriSource · grain marketing</p>
     <h1 class="hm-h">Welcome to the AgriSource Market Outlook</h1>
     <p class="hm-sub">Your home for AgriSource's corn, soybean and wheat market analysis: where season-average prices may land, how USDA's numbers are moving, and how export demand is shaping up. Pick a section to get started.</p>
+    <div class="hm-install" id="hm-install" hidden><img src="icons/icon-192.png" alt="" width="44" height="44"><div><b>Add AgriSource to your phone</b><span class="hm-ios">On iPhone: tap the Share button <span aria-hidden="true">⬆</span> at the bottom of Safari, then <b>Add to Home Screen</b>.</span><span class="hm-and">On Android: tap the menu <span aria-hidden="true">⋮</span> in Chrome, then <b>Add to Home screen</b> or <b>Install app</b>.</span><span class="hm-framed" hidden>For the best experience on a phone, open it full screen, sign in, and add it to your home screen from there.<a class="hm-framed-go" href="https://keith387.github.io/mya-test/" target="_blank" rel="noopener">Open full screen ↗</a></span></div><button type="button" class="hm-install-x" aria-label="Hide this tip">✕</button></div>
     <p class="hm-asof" id="hm-asof" hidden>Latest data: export sales for the week ending <b id="hm-asof-exp">—</b> · <b id="hm-asof-wasde">—</b> WASDE · EIA ethanol for the week ending <b id="hm-asof-eth">—</b></p>
     <nav class="hm-grid" aria-label="Sections">
       <a class="hm-card" href="#tab-overview"><span class="hm-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><span class="hm-t">MYA Overview</span><span class="hm-d hm-full">Our projections in one place: the market snapshot, the season-average price forecast, how past forecasts have done, and the data behind them.</span><span class="hm-d hm-basic">The market snapshot, ARC/PLC estimates for your county, and the data behind them.</span><span class="hm-go">Open →</span></a>
@@ -696,6 +722,25 @@
 .mx-crop { margin-top: var(--cds-gap-md); }
 .mx-crop .mx-h2 { margin: 4px 0 8px; }
 .mx-crop-open { display: inline-block; text-decoration: none; background: var(--as-red); border-color: var(--as-red); color: #fff; font-weight: 600; padding: 9px 16px; }
+
+/* ---- phones: shorter pages and finger-sized controls (desktop unchanged) ---- */
+.mx-jump { display: none; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--cds-gap-sm) 0 var(--cds-gap-md); }
+.mx-jump-tip { flex-basis: 100%; }
+@media (max-width: 640px) {
+  .mx-printbar { display: none; }
+  .mx-subtabs { flex-wrap: nowrap; overflow-x: auto; width: auto; position: sticky; top: 0; z-index: 6; scrollbar-width: none; box-shadow: 0 2px 6px color-mix(in srgb, var(--color-fg) 8%, transparent); }
+  .mx-subtabs::-webkit-scrollbar { display: none; }
+  .mx-subtabs .mx-tab-btn { white-space: nowrap; min-height: 36px; }
+  .mx-btn { min-height: 36px; padding: 6px 14px; }
+  .dash-select, .mx-input, .mx-card select, .mx-card input { font-size: 16px; }
+  .mx-caption, .mx-intro, .mx-note, .mx-foot { font-size: 13px; }
+  .mx-jump { display: flex; }
+  .mx-card { scroll-margin-top: 56px; }
+  .mx-card.mx-foldable > .mx-fh { cursor: pointer; position: relative; padding-right: 30px; }
+  .mx-card.mx-foldable > .mx-fh::after { content: "▾"; position: absolute; right: 4px; top: 0; font-size: 20px; line-height: 1.4; color: var(--color-fg-muted); transition: transform .15s; }
+  .mx-card.mx-foldable.mx-folded > .mx-fh::after { transform: rotate(-90deg); }
+  .mx-card.mx-folded > :not(.mx-fh), .mx-card.mx-folded > .mx-fh .mx-intro, .mx-card.mx-folded > .mx-head.mx-fh > :not(:first-child) { display: none !important; }
+}
 .mx-tool { margin-top: var(--cds-gap-md); min-height: 200px; }
 .mx-hm-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); margin-top: var(--cds-gap-md); }
 .mx .mx-golink.mx-hm-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; white-space: normal; padding: 20px 20px 16px; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 14px; color: var(--color-fg); font-size: var(--cds-font-size-body); font-weight: 400; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
@@ -910,6 +955,7 @@ details.exp-sheet > summary { padding: 10px 12px; cursor: pointer; font-weight: 
   </section>
 
   <section class="mx-tab" id="tab-forecast" role="tabpanel" hidden>
+  <nav class="mx-jump" aria-label="Jump to a section"><span class="mx-caption">Jump to:</span><button type="button" class="mx-btn" data-jump="forecast">Forecast</button><button type="button" class="mx-btn" data-jump="next-wasde">Next WASDE</button><button type="button" class="mx-btn" data-jump="plc">ARC/PLC</button><button type="button" class="mx-btn" data-jump="ranges">Price risk</button><button type="button" class="mx-btn" data-jump="compare">Other projections</button><button type="button" class="mx-btn" data-jump="track">Track record</button><span class="mx-caption mx-jump-tip">Tap a heading to open or close it.</span></nav>
   <section class="mx-card mx-print-break" id="forecast" data-embeddable>
     <div class="mx-head">
       <div>
@@ -1105,6 +1151,7 @@ details.exp-sheet > summary { padding: 10px 12px; cursor: pointer; font-weight: 
   </section>
 
   <section class="mx-tab mx-print-break" id="tab-history" role="tabpanel" hidden>
+  <nav class="mx-jump" aria-label="Jump to a section"><span class="mx-caption">Jump to:</span><button type="button" class="mx-btn" data-jump="buildup-sec">How it's built</button><button type="button" class="mx-btn" data-jump="current">Latest WASDE</button><button type="button" class="mx-btn" data-jump="outlook">Where it could end up</button><button type="button" class="mx-btn" data-jump="accuracy">Accuracy</button><button type="button" class="mx-btn" data-jump="december">December report</button><button type="button" class="mx-btn" data-jump="ytd">Year-to-date price</button><button type="button" class="mx-btn" data-jump="backtest">Backtest</button><button type="button" class="mx-btn" data-jump="improvements">What helped</button><button type="button" class="mx-btn" data-jump="seasonal">When farmers sell</button><span class="mx-caption mx-jump-tip">Tap a heading to open or close it.</span></nav>
   <section class="mx-card" id="buildup-sec" data-embeddable>
     <div class="mx-head">
       <div>
@@ -2388,6 +2435,34 @@ dash.draw('grid-rows', (el) => {
 });
 </script>
 
+<script>
+  // Phones: the long MYA Overview tabs open with only the first section expanded; tap a heading (or a Jump to button) to open a section.
+  (function () {
+    const mq = window.matchMedia('(max-width: 640px)'), seen = new WeakSet();
+    const cards = () => document.querySelectorAll('#tab-forecast > section.mx-card, #tab-history > section.mx-card');
+    function setup() {
+      cards().forEach((c) => {
+        const h = c.querySelector(':scope > .mx-head') || c.querySelector(':scope > h2.mx-h2');
+        if (!h) return;
+        h.classList.toggle('mx-fh', mq.matches);
+        c.classList.toggle('mx-foldable', mq.matches);
+        if (!mq.matches) { c.classList.remove('mx-folded'); h.removeAttribute('aria-expanded'); return; }
+        if (!seen.has(c)) { seen.add(c); const first = c.parentElement.querySelector(':scope > section.mx-card') === c; c.classList.toggle('mx-folded', !first); }
+        h.setAttribute('aria-expanded', String(!c.classList.contains('mx-folded')));
+      });
+    }
+    setup();
+    if (mq.addEventListener) mq.addEventListener('change', setup);
+    document.addEventListener('click', (e) => {
+      const j = e.target.closest && e.target.closest('[data-jump]');
+      if (j) { const c = document.getElementById(j.dataset.jump); if (c) { c.classList.remove('mx-folded'); setup(); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+      const h = e.target.closest && e.target.closest('.mx-card.mx-foldable > .mx-fh');
+      if (!h || e.target.closest('button, a, select, input, label, summary')) return;
+      h.parentElement.classList.toggle('mx-folded'); setup();
+    });
+    window.addEventListener('beforeprint', () => cards().forEach((c) => c.classList.remove('mx-folded')));
+  })();
+</script>
 <script>
 // ---- Forecast model calcs ----
 // Model weight by WASDE report month k (1 = May of year 1): WASDE only before harvest and in the last months.
@@ -5576,6 +5651,20 @@ function fillAsof() {
   $('hm-asof').hidden = false;
 }
 window.addEventListener('mx-lazy-data', fillAsof);
+// Phones: a one-time tip for adding the site to the home screen (hidden once installed or dismissed).
+(function () {
+  const box = $('hm-install'); if (!box) return;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let off = false; try { off = localStorage.getItem('as-install-tip') === 'off'; } catch (e) {}
+  const phone = window.matchMedia('(max-width: 820px)').matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  if (standalone || off || !phone) return;
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  if (framed) { box.querySelector('.hm-ios').hidden = true; box.querySelector('.hm-and').hidden = true; box.querySelector('.hm-framed').hidden = false; }
+  else box.querySelector(ios ? '.hm-and' : '.hm-ios').hidden = true;
+  box.hidden = false;
+  box.querySelector('.hm-install-x').addEventListener('click', () => { box.hidden = true; try { localStorage.setItem('as-install-tip', 'off'); } catch (e) {} });
+})();
 
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') recovering = true;
