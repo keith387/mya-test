@@ -5660,8 +5660,8 @@ window.addEventListener('mx-lazy-data', fillAsof);
   if (standalone || off || !phone) return;
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
-  if (framed) { box.querySelector('.hm-ios').hidden = true; box.querySelector('.hm-and').hidden = true; box.querySelector('.hm-framed').hidden = false; }
-  else box.querySelector(ios ? '.hm-and' : '.hm-ios').hidden = true;
+  // Inside the WordPress page the same steps add that page to the home screen.
+  box.querySelector(ios ? '.hm-and' : '.hm-ios').hidden = true;
   box.hidden = false;
   box.querySelector('.hm-install-x').addEventListener('click', () => { box.hidden = true; try { localStorage.setItem('as-install-tip', 'off'); } catch (e) {} });
 })();
